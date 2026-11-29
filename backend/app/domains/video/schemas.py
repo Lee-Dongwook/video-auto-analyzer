@@ -79,3 +79,17 @@ class VideoContextResponse(BaseModel):
     duration_seconds: float
     language: str | None = None
     timeline: list[VideoTimelineItem] = Field(default_factory=list)
+
+
+class VideoIntelligenceResponse(BaseModel):
+    video_id: str
+
+    summary: str
+    main_topic: str
+    key_events: list[str] = Field(default_factory=list)
+
+    overall_mood: list[str] = Field(default_factory=list)
+    target_audience: list[str] = Field(default_factory=list)
+
+    content_potential: list[str] = Field(default_factory=list)
+    suggested_formats: list[str] = Field(default_factory=list)

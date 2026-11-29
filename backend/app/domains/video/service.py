@@ -16,6 +16,10 @@ from app.domains.video.schemas import (
 )
 from app.domains.video.audio_extractor import AudioExtractor
 from app.domains.video.audio_transcriber import AudioTranscriber
+from app.domains.video.intelligence_analyzer import (
+    VideoIntelligenceAnalyzer,
+)
+from app.domains.video.context_builder import VideoContextBuilder
 
 STORAGE_DIR = Path(__file__).resolve().parents[3] / "storage" / "videos"
 AUDIO_DIR = (
@@ -373,4 +377,49 @@ class VideoService:
         )
 
         return result
+    
+    def analyze_video_intelligence(self, video_id: str) -> dict:
+        self._validate_video_id(video_id)
 
+        analysis_dir = ANALYSIS_DIR / video_id
+
+        visual_path = analysis_dir / "visual_analysis.json"
+        audio_path = analysis_dir / "transcription.json"
+
+        if not visual_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail="Visual analysis not found.",
+            )
+
+        if not audio_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail="Audio analysis not found.",
+            )
+        
+        with visual_path.open(encoding="utf-8") as file:
+            visual_data = json.load(file)
+        
+        with audio_path.open(encoding="utf-8") as file:
+            audio_data = json.load(file)
+        
+        metadata = self.get_video_metadata(video_id)
+
+        context = VideoContextBuilder().build(
+            video_id=video_id,
+            duration_seconds=metadata["duration_seconds"],
+            visual_data=visual_data,
+            audio_data=audio_data,
+        )
+
+        analyzer = VideoIntelligenceAnalyzer()
+        result = analyzer.analyze(context)
+
+        save_analysis_result(
+            video_id,
+            "intelligence.json",
+            result,
+        )
+
+        return result
