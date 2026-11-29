@@ -23,6 +23,11 @@ AUDIO_DIR = (
     / "storage"
     / "audio"
 )
+ANALYSIS_DIR = (
+    Path(__file__).resolve().parents[3]
+    / "storage"
+    / "analysis"
+)
 
 audio_extractor = AudioExtractor()
 audio_transcriber = AudioTranscriber()
@@ -38,6 +43,20 @@ def save_analysis_json(path: Path, data: dict[str, Any]) -> None:
         json.dumps(data, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+
+def save_analysis_result(video_id: str, filename: str, data: dict[str, Any]) -> None:
+    output_dir = ANALYSIS_DIR / video_id
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    output_path = output_dir / filename
+
+    with output_path.open("w", encoding="utf-8") as file:
+        json.dump(
+            data,
+            file,
+            ensure_ascii=False,
+            indent=2,
+        )
 
 class VideoService:
     async def upload_video(self, file: UploadFile) -> dict:
@@ -294,6 +313,12 @@ class VideoService:
             KEYFRAME_DIR / video_id / "visual_analysis.json",
             result,
         )
+
+        save_analysis_result(
+            video_id,
+            "visual_analysis.json",
+            result,
+        )
         
         return result
     
@@ -338,6 +363,12 @@ class VideoService:
 
         save_analysis_json(
             AUDIO_DIR / f"{video_id}.json",
+            result,
+        )
+
+        save_analysis_result(
+            video_id,
+            "transcription.json",
             result,
         )
 
