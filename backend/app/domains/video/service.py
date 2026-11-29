@@ -136,9 +136,11 @@ class VideoService:
                 ffprobe_path,
                 "-v", "error",
                 "-show_entries",
-                "format=duration:",
-                "stream=codec_type,codec_name,width,height,avg_frame_rate,"
-                "r_frame_rate,nb_frames",
+                (
+                "format=duration:"
+                "stream=codec_type,codec_name,width,height,"
+                "avg_frame_rate,r_frame_rate,nb_frames"
+                ),
                 "-of", "json",
                 str(files[0]),
             ],
@@ -148,6 +150,8 @@ class VideoService:
         )
 
         if result.returncode != 0:
+            print("FFprobe stderr:", result.stderr)
+
             raise HTTPException(
                 status_code=422,
                 detail="Failed to analyze video metadata.",
@@ -163,7 +167,7 @@ class VideoService:
         
         streams = metadata.get("streams", [])
         video_stream = next(
-            (stream for stream in streams if stream.get("codec_types") == "video"),
+            (stream for stream in streams if stream.get("codec_type") == "video"),
             None,
         )
 
@@ -269,7 +273,7 @@ class VideoService:
             / video_id
         )
 
-        manifest_path = keyframe_dir / "scenes.json"
+        manifest_path = keyframe_dir / "scene.json"
 
         if not manifest_path.exists():
             raise HTTPException(
