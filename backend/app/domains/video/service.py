@@ -4,10 +4,11 @@ import subprocess
 
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 from uuid import uuid4, UUID
 
 from fastapi import HTTPException, UploadFile
-from app.domains.video.scene_detector import SceneDetector
+from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
 from app.domains.video.visual_analyzer import VisualAnalyzer
 from app.domains.video.schemas import (
     VideoVisualAnalysisResponse,
@@ -29,6 +30,14 @@ audio_transcriber = AudioTranscriber()
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".webm"}
 MAX_FILE_SIZE = 500 * 1024 * 1024
 CHUNK_SIZE = 1024 * 1024
+
+def save_analysis_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    path.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
 class VideoService:
     async def upload_video(self, file: UploadFile) -> dict:
@@ -274,12 +283,19 @@ class VideoService:
                     "analysis": analysis.model_dump(),
                 }
             )
-        
-        return {
+
+        result = {
             "video_id": video_id,
             "scene_count": len(analyzed_scenes),
             "scenes": analyzed_scenes,
         }
+
+        save_analysis_json(
+            KEYFRAME_DIR / video_id / "visual_analysis.json",
+            result,
+        )
+        
+        return result
     
     def analyze_video_audio(self, video_id: str) -> dict:
         try:
@@ -314,9 +330,16 @@ class VideoService:
                 status_code=422,
                 detail=str(exc),
             ) from exc
-        
-        return {
+
+        result = {
             "video_id": video_id,
             **transcription,
         }
+
+        save_analysis_json(
+            AUDIO_DIR / f"{video_id}.json",
+            result,
+        )
+
+        return result
 
