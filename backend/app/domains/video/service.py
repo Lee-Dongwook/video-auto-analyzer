@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4, UUID
 
 from fastapi import HTTPException, UploadFile
+from app.domains.video.scene_detector import SceneDetector
 
 STORAGE_DIR = Path(__file__).resolve().parents[3] / "storage" / "videos"
 
@@ -158,3 +159,50 @@ class VideoService:
                 for stream in streams
             ),
         }
+    
+    def detect_video_scenes(self, video_id: str) -> dict:
+        try:
+            UUID(video_id)
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid video ID.",
+            )
+        
+        files = list(STORAGE_DIR.glob(f"{video_id}.*"))
+
+        if not files:
+            raise HTTPException(
+                status_code=404,
+                detail="Video not found.",
+            )
+        
+        detector = SceneDetector()
+
+        try:
+            scenes = detector.detect(
+                video_path=files[0],
+                video_id=video_id,
+            )
+        except subprocess.TimeoutExpired:
+            raise HTTPException(
+                status_code=504,
+                detail="Scene detection timed out.",
+            )
+        except subprocess.CalledProcessError:
+            raise HTTPException(
+                status_code=422,
+                detail="Failed to extract keyframes.",
+            )
+        except Exception as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Scene detection failed: {exc}",
+            )
+        
+        return {
+            "video_id": video_id,
+            "scene_count": len(scenes),
+            "scenes": scenes,
+        }
+

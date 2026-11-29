@@ -1,6 +1,6 @@
 from fastapi import APIRouter, File, UploadFile
 
-from app.domains.video.schemas import VideoUploadResponse, VideoMetadataResponse
+from app.domains.video.schemas import VideoUploadResponse, VideoMetadataResponse, SceneDetectionResponse
 from app.domains.video.service import VideoService
 
 router = APIRouter(prefix="/videos", tags=["Video"])
@@ -30,3 +30,14 @@ def get_video_metadata(
     result = video_service.get_video_metadata(video_id)
 
     return VideoMetadataResponse(**result)
+
+@router.post(
+    "/{video_id}/scenes",
+    response_model=SceneDetectionResponse,
+)
+def detect_video_scenes(
+    video_id: str,
+) -> SceneDetectionResponse:
+    result = video_service.detect_video_scenes(video_id)
+
+    return SceneDetectionResponse(**result)

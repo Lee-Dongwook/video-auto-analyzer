@@ -17,3 +17,16 @@ class VideoMetadataResponse(BaseModel):
     frame_count: int
     video_codec: str
     has_audio: bool
+
+
+class SceneResponse(BaseModel):
+    scene_number: int
+    start_seconds: float
+    end_seconds: float
+    duration_seconds: float
+    keyframe_filename: str
+
+class SceneDetectionResponse(BaseModel):
+    video_id: str
+    scene_count: int
+    scenes: list[SceneResponse]

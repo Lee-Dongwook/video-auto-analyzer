@@ -1,0 +1,87 @@
+import subprocess
+from pathlib import Path
+
+from scenedetect import ContentDetector, SceneManager, open_video
+
+KEYFRAME_DIR = (
+    Path(__file__).resolve().parents[3]
+    / "storage"
+    / "keyframes"
+)
+
+class SceneDetector:
+    def __init__(self, threshold: float = 27.0):
+        self.threshold = threshold
+    
+    def detect(self, video_path: Path, video_id: str) -> list[dict]:
+        video = open_video(str(video_path))
+
+        scene_manager = SceneManager()
+        scene_manager.add_detector(
+            ContentDetector(
+                threshold=self.threshold,
+                min_scene_len=15,
+            )
+        )
+
+        scene_manager.detect_scenes(video=video)
+        scene_list = scene_manager.get_scene_list()
+
+        output_dir = KEYFRAME_DIR / video_id
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        scenes = []
+
+        for index, (start, end) in enumerate(scene_list, start=1):
+            start_seconds = start.get_seconds()
+            end_seconds = end.get_seconds()
+            midpoint = (start_seconds + end_seconds) / 2
+
+            filename = f"scene {index:03d}.jpg"
+            keyframe_path = output_dir / filename
+
+            self._extract_keyframe(
+                video_path=video_path,
+                timestamp=midpoint,
+                output_path=keyframe_path,
+            )
+
+            scenes.append(
+                {
+                    "scene_number": index,
+                    "start_seconds": round(start_seconds, 3),
+                    "end_seconds": round(end_seconds, 3),
+                    "duration_seconds": round(
+                        end_seconds - start_seconds,
+                        3,
+                    ),
+                    "keyframe_filename": filename,
+                }
+            )
+
+        return scenes
+
+    def _extract_keyframe(
+        self,
+        video_path: Path,
+        timestamp: float,
+        output_path: Path,
+    ) -> None:
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-ss",
+                str(timestamp),
+                "-i",
+                str(video_path),
+                "-frames:v",
+                "1",
+                "-q:v",
+                "2",
+                "-y",
+                str(output_path),
+            ],
+            capture_output=True,
+            check=True,
+            timeout=30,
+        )
