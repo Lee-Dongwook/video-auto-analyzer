@@ -7,3 +7,13 @@ class VideoUploadResponse(BaseModel):
     content_type: str
     size: int
     status: str
+
+class VideoMetadataResponse(BaseModel):
+    video_id: str
+    duration_seconds: float
+    width: int
+    height: int
+    fps: float
+    frame_count: int
+    video_codec: str
+    has_audio: bool

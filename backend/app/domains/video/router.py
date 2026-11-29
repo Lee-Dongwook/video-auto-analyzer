@@ -1,6 +1,6 @@
 from fastapi import APIRouter, File, UploadFile
 
-from app.domains.video.schemas import VideoUploadResponse
+from app.domains.video.schemas import VideoUploadResponse, VideoMetadataResponse
 from app.domains.video.service import VideoService
 
 router = APIRouter(prefix="/videos", tags=["Video"])
@@ -19,3 +19,14 @@ async def upload_video(
     result = await video_service.upload_video(file)
 
     return VideoUploadResponse(**result)
+
+@router.get(
+    "/{video_id}/metadata",
+    response_model=VideoMetadataResponse,
+)
+def get_video_metadata(
+    video_id: str,
+) -> VideoMetadataResponse:
+    result = video_service.get_video_metadata(video_id)
+
+    return VideoMetadataResponse(**result)
