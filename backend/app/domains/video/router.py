@@ -1,6 +1,6 @@
 from fastapi import APIRouter, File, UploadFile
 
-from app.domains.video.schemas import VideoUploadResponse, VideoMetadataResponse, SceneDetectionResponse, VideoVisualAnalysisResponse
+from app.domains.video.schemas import VideoUploadResponse, VideoMetadataResponse, SceneDetectionResponse, VideoVisualAnalysisResponse, AudioAnalysisResponse
 from app.domains.video.service import VideoService
 
 router = APIRouter(prefix="/videos", tags=["Video"])
@@ -52,3 +52,14 @@ def analyze_video_visuals(
     result = video_service.analyze_video_visuals(video_id)
 
     return VideoVisualAnalysisResponse(**result)
+
+@router.post(
+    "/{video_id}/audio-analysis",
+    response_model=AudioAnalysisResponse,
+)
+def analyze_video_audio(
+    video_id: str,
+) -> AudioAnalysisResponse:
+    result = video_service.analyze_video_audio(video_id)
+
+    return AudioAnalysisResponse(**result)

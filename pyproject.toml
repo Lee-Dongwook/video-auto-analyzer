@@ -17,6 +17,7 @@ dependencies = [
     "pydantic-settings",
     "python-multipart",
     "scenedetect[opencv]",
+    "faster-whisper",
 ]
 
 [project.optional-dependencies]
@@ -35,6 +36,9 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+markers = [
+    "integration: tests requiring local models or external processes",
+]
 
 [tool.ruff]
 line-length = 100

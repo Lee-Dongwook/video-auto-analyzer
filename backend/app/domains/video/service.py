@@ -13,8 +13,18 @@ from app.domains.video.schemas import (
     VideoVisualAnalysisResponse,
     SceneAnalysisResponse,
 )
+from app.domains.video.audio_extractor import AudioExtractor
+from app.domains.video.audio_transcriber import AudioTranscriber
 
 STORAGE_DIR = Path(__file__).resolve().parents[3] / "storage" / "videos"
+AUDIO_DIR = (
+    Path(__file__).resolve().parents[3]
+    / "storage"
+    / "audio"
+)
+
+audio_extractor = AudioExtractor()
+audio_transcriber = AudioTranscriber()
 
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".webm"}
 MAX_FILE_SIZE = 500 * 1024 * 1024
@@ -269,5 +279,44 @@ class VideoService:
             "video_id": video_id,
             "scene_count": len(analyzed_scenes),
             "scenes": analyzed_scenes,
+        }
+    
+    def analyze_video_audio(self, video_id: str) -> dict:
+        try:
+            UUID(video_id),
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid video ID.",
+            )
+        
+        files = list(STORAGE_DIR.glob(f"{video_id}.*"))
+
+        if not files:
+            raise HTTPException(
+                status_code=404,
+                detail="Video not found.",
+            )
+
+        audio_path = AUDIO_DIR / f"{video_id}.wav"
+
+        try:
+            if not audio_path.exist():
+                audio_extractor.extract(
+                    video_path=files[0],
+                    output_path=audio_path,
+                )
+            
+            transcription = audio_transcriber.transcribe(audio_path)
+        
+        except RuntimeError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=str(exc),
+            ) from exc
+        
+        return {
+            "video_id": video_id,
+            **transcription,
         }
 

@@ -49,3 +49,16 @@ class VideoVisualAnalysisResponse(BaseModel):
     video_id: str
     scene_count: int
     scenes: list[SceneAnalysisResponse]
+
+class TranscriptSegment(BaseModel):
+    start_seconds: float
+    end_seconds: float
+    text: str
+
+class AudioAnalysisResponse(BaseModel):
+    video_id: str
+    language: str | None = None
+    language_probability: float | None = None
+    transcript: str
+    segments: list[TranscriptSegment] = Field(default_factory=list)
+
