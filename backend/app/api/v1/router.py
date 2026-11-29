@@ -1,3 +1,7 @@
 from fastapi import APIRouter
 
-api_router = APIRouter(prefix="/api/v1")
+from app.domains.content.router import router as content_router
+
+api_router = APIRouter()
+
+api_router.include_router(content_router)
