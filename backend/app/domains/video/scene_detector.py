@@ -1,4 +1,5 @@
 import subprocess
+import json
 from pathlib import Path
 
 from scenedetect import ContentDetector, SceneManager, open_video
@@ -58,6 +59,11 @@ class SceneDetector:
                     "keyframe_filename": filename,
                 }
             )
+        
+        manifest_path = output_dir / "scene.json"
+
+        with manifest_path.open("w", encoding="utf-8") as file:
+            json.dump(scenes, file, ensure_ascii=False, indent=2)
 
         return scenes
 

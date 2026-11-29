@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     llm_provider: str = "ollama"
     llm_model: str = "qwen2.5-coder:7b"
+    vision_model: str = "qwen2.5vl:3b"
     ollama_base_url: str = "http://localhost:11434"
 
     model_config = SettingsConfigDict(

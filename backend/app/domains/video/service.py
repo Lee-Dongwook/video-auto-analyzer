@@ -8,6 +8,11 @@ from uuid import uuid4, UUID
 
 from fastapi import HTTPException, UploadFile
 from app.domains.video.scene_detector import SceneDetector
+from app.domains.video.visual_analyzer import VisualAnalyzer
+from app.domains.video.schemas import (
+    VideoVisualAnalysisResponse,
+    SceneAnalysisResponse,
+)
 
 STORAGE_DIR = Path(__file__).resolve().parents[3] / "storage" / "videos"
 
@@ -204,5 +209,65 @@ class VideoService:
             "video_id": video_id,
             "scene_count": len(scenes),
             "scenes": scenes,
+        }
+    
+    def analyze_video_visuals(self, video_id: str) -> dict:
+        try:
+            UUID(video_id)
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid video ID.",
+            )
+        
+        keyframe_dir = (
+            Path(__file__).resolve().parents[3]
+            / "storage"
+            / "keyframes"
+            / video_id
+        )
+
+        manifest_path = keyframe_dir / "scenes.json"
+
+        if not manifest_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail="Scene detection results not found. Run scene detection first.",
+            )
+        
+        with manifest_path.open("r", encoding="utf-8") as file:
+            scenes = json.load(file)
+        
+        analyzer = VisualAnalyzer()
+        analyzed_scenes = []
+
+        for scene in scenes:
+            image_path = keyframe_dir / scene["keyframe_filename"]
+
+            if not image_path.exists():
+                continue
+                
+            try:
+                analysis = analyzer.analyze(image_path)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=str(exc)
+                ) from exc
+            
+            analyzed_scenes.append(
+                {
+                    "scene_number": scene["scene_number"],
+                    "start_seconds": scene["start_seconds"],
+                    "end_seconds": scene["end_seconds"],
+                    "keyframe_filename": scene["keyframe_filename"],
+                    "analysis": analysis.model_dump(),
+                }
+            )
+        
+        return {
+            "video_id": video_id,
+            "scene_count": len(analyzed_scenes),
+            "scenes": analyzed_scenes,
         }
 
