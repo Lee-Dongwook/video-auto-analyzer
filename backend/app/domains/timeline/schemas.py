@@ -1,9 +1,13 @@
 from enum import Enum
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 class TrackType(str, Enum):
+    VIDEO = "video"
+    AUDIO = "audio"
+
+class ClipType(str, Enum):
     VIDEO = "video"
     AUDIO = "audio"
 
@@ -18,6 +22,15 @@ class ClipSchema(BaseModel):
     source_end: float = Field(gt=0)
 
     timeline_start: float = Field(ge=0)
+    type: ClipType
+
+    @model_validator(mode="after")
+    def validate_source_range(self):
+        if self.source_end <= self.source_start:
+            raise ValueError(
+                "source_end must be grater than source_start"
+            )
+        return self
 
     @property
     def duration(self) -> float:
@@ -36,6 +49,16 @@ class TrackSchema(BaseModel):
     type: TrackType
 
     clips: list[ClipSchema] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_clip_types(self):
+        for clip in self.clips:
+            if clip.type.value != self.type.value:
+                raise ValueError(
+                    f"{clip.type.value} clip cannot be added "
+                    f"to {self.type.value} track"
+                )
+        return self
 
 class TimelineSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
