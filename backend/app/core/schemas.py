@@ -46,3 +46,20 @@ class SupervisorDecision(BaseModel):
         default=None,
         description="Question to ask when required information is missing",
     )
+
+class AgentExecutionResult(BaseModel):
+    agent: AgentName
+    status: Literal[
+        "completed",
+        "failed",
+    ]
+
+    output_refs: list[str] = Field(
+        default_factory=list,
+        description="References to generated outputs",
+    )
+
+    error: str | None = Field(
+        default=None,
+        description="Error message when execution fails",
+    )

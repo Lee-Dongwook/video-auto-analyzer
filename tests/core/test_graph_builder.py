@@ -49,15 +49,27 @@ async def test_graph_executes_agents_in_order():
 
     graph = build_graph(supervisor)
 
-    async for event in graph.astream(
+    result = await graph.ainvoke(
         {
             "user_request": "Analyze my video",
             "source_video_ids": ["video-001"],
         },
-        config={
-            "recursion_limit": 20,
-        },
-        stream_mode="updates",
-    ):
-        print("\nGRAPH EVENT:")
-        print(event)
+        config={"recursion_limit": 30},
+    )
+
+    # Graph execution
+    assert result["task_status"] == "completed"
+
+    # Agent execution
+    assert result["current_agent"] == "video_analysis"
+
+    # Execution plan
+    assert len(result["execution_plan"]) == 1
+    assert result["execution_plan"][0]["status"] == "completed"
+
+    # Agent execution results
+    assert len(result["agent_results"]) == 1
+    assert result["agent_results"][0]["agent"] == "video_analysis"
+    assert result["agent_results"][0]["status"] == "completed"
+    assert result["agent_results"][0]["output_refs"] == []
+    assert result["agent_results"][0]["error"] is None

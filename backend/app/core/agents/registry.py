@@ -1,6 +1,7 @@
 from typing import Any
 
 from app.core.state import AgentName, GraphState
+from app.core.schemas import AgentExecutionResult
 
 def create_agent_node(agent_name: AgentName):
     async def agent_node(state: GraphState) -> dict[str, Any]:
@@ -15,10 +16,20 @@ def create_agent_node(agent_name: AgentName):
             ):
                 step["status"] = "completed"
                 break
+        
+        result = AgentExecutionResult(
+            agent=agent_name,
+            status="completed",
+            output_refs=[],
+        )
             
         return {
             "current_agent": agent_name,
             "execution_plan": execution_plan,
+            "agent_results": [
+                *state.get("agent_results",[]),
+                result.model_dump(),
+            ],
         }
     
     return agent_node

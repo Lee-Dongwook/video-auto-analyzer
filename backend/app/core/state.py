@@ -60,3 +60,5 @@ class GraphState(TypedDict, total=False):
 
     clarification_needed: bool
     clarification_question: str | None
+
+    agent_results: list[dict[str, Any]]
