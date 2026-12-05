@@ -1,5 +1,6 @@
 import hashlib
 import json
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -46,9 +47,18 @@ class AnalysisCache:
 
         if not cache_path.exists():
             return None
-
-        with cache_path.open(encoding="utf-8") as file:
-            return json.load(file)
+        
+        try:
+            with cache_path.open(encoding="utf-8") as file:
+                data = json.load(file)
+            
+            if not isinstance(data, dict):
+                return None
+            
+            return data
+        
+        except (json.JSONDecodeError, OSError):
+            return None           
 
     def set(
         self,
@@ -64,11 +74,21 @@ class AnalysisCache:
         )
 
         cache_path = self.cache_dir / f"{key}.json"
+        temp_path = None
 
-        with cache_path.open("w", encoding="utf-8") as file:
-            json.dump(
-                data,
-                file,
-                ensure_ascii=False,
-                indent=2,
-            )
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.cache_dir, suffix=".tmp", delete=False) as file:
+                temp_path = Path(file.name)
+                json.dump(
+                    data,
+                    file,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                file.flush()
+
+            temp_path.replace(cache_path)
+
+        finally:
+            if temp_path is not None and temp_path.exists():
+                temp_path.unlink()
