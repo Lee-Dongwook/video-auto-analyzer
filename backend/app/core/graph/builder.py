@@ -1,7 +1,26 @@
 from langgraph.graph import END, START, StateGraph
 
+from app.core.agents.registry import AGENT_REGISTRY
+from app.core.graph.router import route_to_next_agent
 from app.core.state import GraphState
 from app.core.supervisor import Supervisor
+
+def route_after_supervisor(state: GraphState) -> str:
+    if state.get("task_status") in {
+        "waiting_for_input",
+        "waiting_for_approval",
+    }:
+        return "end"
+
+    return route_to_next_agent(state) or "finish"
+
+def route_after_agent(state: GraphState) -> str:
+    return route_to_next_agent(state) or "finish"
+
+def finalize_execution(state: GraphState) -> dict:
+    return {
+        "task_status": "completed",
+    }
 
 def build_graph(
     supervisor: Supervisor | None = None,
@@ -15,25 +34,35 @@ def build_graph(
         supervisor.analyze_request_node,
     )
 
+    for agent_name, agent_node in AGENT_REGISTRY.items():
+        graph.add_node(agent_name, agent_node)
+    
+    graph.add_node("finalize", finalize_execution)
+
     graph.add_edge(START, "supervisor")
+
+    destinations = {
+        agent_name: agent_name
+        for agent_name in AGENT_REGISTRY
+    }
+    destinations["finish"] = "finalize"
 
     graph.add_conditional_edges(
         "supervisor",
         route_after_supervisor,
         {
-            "waiting_for_input": END,
-            "waiting_for_approval": END,
-            "continue": END,
+            **destinations,
+            "end": END,
         },
     )
 
+    for agent_name in AGENT_REGISTRY:
+        graph.add_conditional_edges(
+            agent_name,
+            route_after_agent,
+            destinations,
+        )
+    
+    graph.add_edge("finalize", END)
+
     return graph.compile()
-
-def route_after_supervisor(state: GraphState) -> str:
-    if state.get("task_status") == "waiting_for_input":
-        return "waiting_for_input"
-
-    if state.get("task_status") == "waiting_for_approval":
-        return "waiting_for_approval"
-
-    return "continue"

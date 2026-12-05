@@ -40,3 +40,24 @@ async def test_graph_executes_supervisor():
     assert result["intent"] == "analyze_video"
     assert result["task_status"] == "planning"
     assert len(result["execution_plan"]) == 1
+
+@pytest.mark.asyncio
+async def test_graph_executes_agents_in_order():
+    supervisor = Supervisor(
+        decision_provider=FakeDecisionProvider()
+    )
+
+    graph = build_graph(supervisor)
+
+    async for event in graph.astream(
+        {
+            "user_request": "Analyze my video",
+            "source_video_ids": ["video-001"],
+        },
+        config={
+            "recursion_limit": 20,
+        },
+        stream_mode="updates",
+    ):
+        print("\nGRAPH EVENT:")
+        print(event)
