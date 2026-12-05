@@ -1,19 +1,37 @@
-.venv/
+
+# Python
 __pycache__/
 *.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+.venv/
+venv/
+
+# UV
+# uv.lock은 Git에 커밋해야 하므로 무시하지 않음
+
+# Testing
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Linting
 .ruff_cache/
 
+# Environment
 .env
 .env.*
 !.env.example
 
+# IDE
 .idea/
 .vscode/
+
+# OS
 .DS_Store
 
-uploads/
-
-*.egg-info/
-
+# File
 backend/storage/*
