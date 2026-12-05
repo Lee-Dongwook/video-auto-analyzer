@@ -1,5 +1,7 @@
 import json
 
+from pydantic import ValidationError
+
 from app.infrastructure.llm.factory import get_chat_model
 from app.domains.video.schemas import VideoIntelligenceResponse
 
@@ -10,7 +12,14 @@ class VideoIntelligenceAnalyzer:
         self.model = get_chat_model()
 
     def analyze(self, video_context: dict) -> dict:
-        timeline = video_context["timeline"]
+        video_id = video_context.get("video_id")
+        timeline = video_context.get("timeline")
+
+        if not video_id:
+            raise ValueError("video_context must contain video_id")
+
+        if not isinstance(timeline, list) or not timeline:
+            raise ValueError("video_context must contain a non-empty timeline")
 
         prompt = f"""
 You are an expert video content analyst.
@@ -48,7 +57,6 @@ Important:
 """
 
         response = self.model.invoke(prompt)
-
         content = response.content
 
         if isinstance(content, list):
@@ -57,12 +65,30 @@ Important:
                 for item in content
                 if isinstance(item, dict)
             )
+        if not isinstance(content, str):
+            raise ValueError("LLM response content must be a string")
+        
+        content = content.strip()
 
-        data = json.loads(content)
+        if content.startswith("```"):
+            content = content.removeprefix("```json").removeprefix("```")
+            content = content.removesuffix("```").strip()
 
-        result = VideoIntelligenceResponse(
-            video_id=video_context["video_id"],
-            **data,
-        )
+        try:
+            data = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise ValueError(
+                "LLM returned an invalid JSON response"
+            ) from exc
+
+        try:
+            result = VideoIntelligenceResponse(
+                video_id=video_id,
+                **data,
+            )
+        except ValidationError as exc:
+            raise ValueError(
+                "LLM response does not match VideoIntelligenceResponse"
+            ) from exc
 
         return result.model_dump()

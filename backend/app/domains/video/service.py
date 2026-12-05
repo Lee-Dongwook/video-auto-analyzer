@@ -129,14 +129,6 @@ class VideoService:
     
     def get_video_metadata(self, video_id: str) -> dict:
         video_path = self._get_video_path(video_id)
-        files = list(STORAGE_DIR.glob(f"{video_id}.*"))
-
-        if not files:
-            raise HTTPException(
-                status_code=404,
-                detail="Video not found.",
-            )
-        
         ffprobe_path = shutil.which("ffprobe")
 
         if not ffprobe_path:
@@ -227,15 +219,6 @@ class VideoService:
     
     def detect_video_scenes(self, video_id: str) -> dict:
         video_path = self._get_video_path(video_id)
-        
-        files = list(STORAGE_DIR.glob(f"{video_id}.*"))
-
-        if not files:
-            raise HTTPException(
-                status_code=404,
-                detail="Video not found.",
-            )
-        
         detector = SceneDetector()
 
         try:
@@ -340,15 +323,6 @@ class VideoService:
     
     def analyze_video_audio(self, video_id: str) -> dict:
         video_path = self._get_video_path(video_id)
-        
-        files = list(STORAGE_DIR.glob(f"{video_id}.*"))
-
-        if not files:
-            raise HTTPException(
-                status_code=404,
-                detail="Video not found.",
-            )
-
         audio_path = AUDIO_DIR / f"{video_id}.wav"
 
         try:
@@ -385,7 +359,7 @@ class VideoService:
         return result
     
     def analyze_video_intelligence(self, video_id: str) -> dict:
-        self._validate_video_id(video_id)
+        self._get_video_path(video_id)
 
         analysis_dir = ANALYSIS_DIR / video_id
 
@@ -397,18 +371,14 @@ class VideoService:
                 status_code=404,
                 detail="Visual analysis not found.",
             )
-
-        if not audio_path.exists():
-            raise HTTPException(
-                status_code=404,
-                detail="Audio analysis not found.",
-            )
-        
         with visual_path.open(encoding="utf-8") as file:
             visual_data = json.load(file)
         
-        with audio_path.open(encoding="utf-8") as file:
-            audio_data = json.load(file)
+        audio_data = {}
+
+        if audio_path.exists():
+            with audio_path.open(encoding="utf-8") as file:
+                audio_data = json.load(file)
         
         metadata = self.get_video_metadata(video_id)
 
@@ -429,3 +399,54 @@ class VideoService:
         )
 
         return result
+
+    def analyze_video(self, video_id: str) -> dict:
+        metadata = self.get_video_metadata(video_id)
+
+        save_analysis_result(
+            video_id,
+            "metadata.json",
+            metadata,
+        )
+
+        output_refs = [
+            f"analysis:{video_id}:metadata",
+        ]
+
+        scene_result = self.detect_video_scenes(video_id)
+
+        save_analysis_result(
+            video_id,
+            "scenes.json",
+            scene_result,
+        )
+
+        output_refs.append(
+            f"analysis:{video_id}:scenes"
+        )
+
+        self.analyze_video_visuals(video_id)
+
+        output_refs.append(
+            f"analysis:{video_id}:visual"
+        )
+
+        if metadata["has_audio"]:
+            self.analyze_video_audio(video_id)
+
+            output_refs.append(
+                f"analysis:{video_id}:audio"
+            )
+        
+        self.analyze_video_intelligence(video_id)
+
+        output_refs.append(
+            f"analysis:{video_id}:intelligence"
+        )
+
+        return {
+            "video_id": video_id,
+            "status": "completed",
+            "has_audio": metadata["has_audio"],
+            "output_refs": output_refs,
+        }
