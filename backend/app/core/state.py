@@ -4,6 +4,7 @@ TaskStatus = Literal[
     "pending",
     "planning",
     "running",
+    "waiting_for_input",
     "waiting_for_approval",
     "completed",
     "failed",
