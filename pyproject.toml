@@ -25,6 +25,7 @@ dev = [
     "pytest",
     "httpx",
     "ruff",
+    "pytest-asyncio>=1.5.0",
 ]
 
 [tool.setuptools.packages.find]

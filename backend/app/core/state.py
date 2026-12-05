@@ -56,3 +56,6 @@ class GraphState(TypedDict, total=False):
     task_status: TaskStatus
     requires_approval: bool
     errors: list[dict[str, Any]]
+
+    clarification_needed: bool
+    clarification_question: str | None
