@@ -673,10 +673,15 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 - [x] Agent 실행 실패 처리
 - [x] Agent 간 output_refs → input_refs 전달
 - [x] Execution Plan 입출력 참조 기록
+- [x] ResourceManager 및 Semaphore 적용
+- [x] 비동기 Video Analysis 파이프라인
+- [x] AnalysisCache 구현
+- [x] Audio / Visual / Intelligence 캐싱
+- [x] Atomic Write 및 캐시 예외 처리
+- [x] Keyframe 이미지 리사이징 시도
 
 ### Phase 2. Agent Implementation
 
-- [ ] Video Analysis Agent
 - [ ] Video Editing Agent
 - [ ] Content Agent
 - [ ] Publishing Agent

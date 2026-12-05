@@ -70,24 +70,44 @@ class SceneDetector:
     def _extract_keyframe(
         self,
         video_path: Path,
-        timestamp: float,
-        output_path: Path,
-    ) -> None:
+        timestamps: list[float],
+        output_dir: Path,
+    ) -> list[str]:
+        if not timestamps:
+            return []
+        
+        output_pattern = output_dir / "scene_%03d.jpg"
+
+        select_filter = "+".join(
+            f"eq(t,{timestamp})"
+            for timestamp in timestamps
+        )
+
         subprocess.run(
             [
                 "ffmpeg",
-                "-ss",
-                str(timestamp),
                 "-i",
                 str(video_path),
-                "-frames:v",
-                "1",
+                "-vf",
+                (
+                    f"select='{select_filter}',"
+                    "scale=768:-2"
+                ),
+                "-vsync",
+                "0",
                 "-q:v",
+                "3",
+                "-threads",
                 "2",
                 "-y",
-                str(output_path),
+                str(output_pattern),
             ],
             capture_output=True,
             check=True,
-            timeout=30,
+            timeout=120,
         )
+
+        return [
+            f"scene_{index:03d}.jpg"
+            for index in range(1, len(timestamps) + 1)
+        ]
