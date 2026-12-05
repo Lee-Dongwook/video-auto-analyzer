@@ -10,6 +10,7 @@ from uuid import uuid4, UUID
 
 from fastapi import HTTPException, UploadFile
 from app.core.runtime.resource_manager import resource_manager
+from app.core.runtime.analysis_cache import AnalysisCache
 from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
 from app.domains.video.visual_analyzer import VisualAnalyzer
 from app.domains.video.schemas import (
@@ -65,6 +66,11 @@ def save_analysis_result(video_id: str, filename: str, data: dict[str, Any]) -> 
         )
 
 class VideoService:
+    def __init__(self) -> None:
+        self.analysis_cache = AnalysisCache(
+            cache_dir=ANALYSIS_DIR / "cache",
+        )
+
     def _validate_video_id(self, video_id: str) -> None:
         try:
             UUID(video_id)
@@ -131,6 +137,19 @@ class VideoService:
     
     def get_video_metadata(self, video_id: str) -> dict:
         video_path = self._get_video_path(video_id)
+        cache_key = self.analysis_cache.create_cache_key(
+            video_path=video_path,
+            stage="metadata",
+        )
+
+        cached_result = self.analysis_cache.get(cache_key)
+
+        if cached_result is not None:
+            return {
+                **cached_result,
+                "video_id": video_id,
+            }
+
         ffprobe_path = shutil.which("ffprobe")
 
         if not ffprobe_path:
@@ -205,7 +224,7 @@ class VideoService:
         else:
             frame_count = round(duration * fps)
         
-        return {
+        result = {
             "video_id": video_id,
             "duration_seconds": duration,
             "width": video_stream.get("width", 0),
@@ -218,6 +237,13 @@ class VideoService:
                 for stream in streams
             ),
         }
+
+        self.analysis_cache.set(
+            cache_key,
+            result,
+        )
+
+        return result
     
     def detect_video_scenes(self, video_id: str) -> dict:
         video_path = self._get_video_path(video_id)
@@ -360,7 +386,7 @@ class VideoService:
 
         return result
     
-    def analyze_video_intelligence(self, video_id: str) -> dict:
+    def analyze_video_intelligence(self, video_id: str, metadata: dict | None = None,) -> dict:
         self._get_video_path(video_id)
 
         analysis_dir = ANALYSIS_DIR / video_id
@@ -382,7 +408,8 @@ class VideoService:
             with audio_path.open(encoding="utf-8") as file:
                 audio_data = json.load(file)
         
-        metadata = self.get_video_metadata(video_id)
+        if metadata is None:
+            metadata = self.get_video_metadata(video_id)
 
         context = VideoContextBuilder().build(
             video_id=video_id,
@@ -510,6 +537,7 @@ class VideoService:
             await asyncio.to_thread(
                 self.analyze_video_intelligence,
                 video_id,
+                metadata,
             )
 
         output_refs.append(
