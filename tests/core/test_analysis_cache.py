@@ -1,3 +1,6 @@
+import json
+import pytest
+
 from pathlib import Path
 
 from app.core.runtime.analysis_cache import AnalysisCache
@@ -106,3 +109,76 @@ def test_analysis_cache_key_changes_when_version_changes(
     )
 
     assert first_key != second_key
+
+
+def test_analysis_cache_ignores_corrupted_json(
+    tmp_path: Path,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "app.core.runtime.analysis_cache.settings.enable_analysis_cache",
+        True,
+    )
+
+    cache = AnalysisCache(cache_dir=tmp_path)
+
+    cache_path = tmp_path / "corrupted-key.json"
+    cache_path.write_text(
+        "{ invalid json",
+        encoding="utf-8",
+    )
+
+    result = cache.get("corrupted-key")
+
+    assert result is None
+
+
+def test_analysis_cache_uses_atomic_write(
+    tmp_path: Path,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "app.core.runtime.analysis_cache.settings.enable_analysis_cache",
+        True,
+    )
+
+    cache = AnalysisCache(cache_dir=tmp_path)
+
+    key = "atomic-test"
+    expected = {"status": "completed"}
+
+    cache.set(key, expected)
+
+    cache_path = tmp_path / f"{key}.json"
+
+    assert cache_path.exists()
+
+    with cache_path.open(encoding="utf-8") as file:
+        assert json.load(file) == expected
+        
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_analysis_cache_cleans_temp_file_on_write_failure(
+    tmp_path: Path,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "app.core.runtime.analysis_cache.settings.enable_analysis_cache",
+        True,
+    )
+
+    cache = AnalysisCache(cache_dir=tmp_path)
+
+    def fail_dump(*args, **kwargs):
+        raise OSError("Disk write failed")
+
+    monkeypatch.setattr(
+        "app.core.runtime.analysis_cache.json.dump",
+        fail_dump,
+    )
+
+    with pytest.raises(OSError, match="Disk write failed"):
+        cache.set("failed-write", {"status": "completed"})
+
+    assert not (tmp_path / "failed-write.tmp").exists()
