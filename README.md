@@ -663,8 +663,16 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 - [x] Agent Registry 기본 구조 구현
 - [x] LangGraph Builder 구현
 - [x] Agent 실행 상태 갱신
-- [ ] AgentExecutionResult 및 결과 누적 검증
-- [ ] Supervisor 및 Graph 테스트 전체 정리
+- [x] Supervisor 및 Graph 테스트 전체 정리
+- [x] Agent Router
+- [x] Agent Registry
+- [x] BaseAgent 추상 클래스
+- [x] AgentExecutionResult
+- [x] Agent Dependency Injection
+- [x] Agent 실행 성공 처리
+- [x] Agent 실행 실패 처리
+- [x] Agent 간 output_refs → input_refs 전달
+- [x] Execution Plan 입출력 참조 기록
 
 ### Phase 2. Agent Implementation
 

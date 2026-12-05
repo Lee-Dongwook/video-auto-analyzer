@@ -62,3 +62,4 @@ class GraphState(TypedDict, total=False):
     clarification_question: str | None
 
     agent_results: list[dict[str, Any]]
+    input_refs: list[str]

@@ -21,9 +21,21 @@ def create_agent_node(agent: BaseAgent):
         ]
         agent_results = list(state.get("agent_results", []))
 
-        try:
-            output_refs = await agent.execute(state)
+        input_refs = [
+            ref
+            for result in agent_results
+            if result["status"] == "completed"
+            for ref in result["output_refs"]
+        ]
 
+        agent_state: GraphState = {
+            **state,
+            "current_agent": agent.name,
+            "input_refs": input_refs,
+        }
+
+        try:
+            output_refs = await agent.execute(agent_state)
             status = "completed"
             error = None
 
@@ -38,6 +50,9 @@ def create_agent_node(agent: BaseAgent):
                 and step["status"] == "pending"
             ):
                 step["status"] = status
+                if status == "completed":
+                    step["input_refs"] = input_refs
+                    step["output_refs"] = output_refs
                 break
 
         result = AgentExecutionResult(
@@ -51,6 +66,7 @@ def create_agent_node(agent: BaseAgent):
 
         return {
             "current_agent": agent.name,
+            "input_refs": input_refs,
             "execution_plan": execution_plan,
             "agent_results": agent_results,
             "task_status": (
