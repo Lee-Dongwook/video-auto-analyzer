@@ -124,7 +124,16 @@ class VideoService:
         if error_path.exists():
             try:
                 with error_path.open(encoding="utf-8") as file:
-                    errors = json.load(file)
+                    stored_data = json.load(file)
+                
+                if isinstance(stored_data, dict):
+                    errors = stored_data.get("errors", [])
+                elif isinstance(stored_data, list):
+                    errors = stored_data
+                
+                if not isinstance(errors, list):
+                    errors = []
+
             except (json.JSONDecodeError, OSError):
                 errors = []
 
@@ -463,7 +472,7 @@ class VideoService:
         
         return result
     
-    def analyze_video_audio(self, video_id: str) -> dict:
+    async def analyze_video_audio(self, video_id: str) -> dict:
         video_path = self._get_video_path(video_id)
         cache_key = self.analysis_cache.create_cache_key(
             video_path=video_path,
@@ -489,19 +498,13 @@ class VideoService:
                     video_path=video_path,
                     output_path=audio_path,
                 )
-            
-            transcription = audio_transcriber.transcribe(audio_path)
-        
         except RuntimeError as exc:
             raise HTTPException(
                 status_code=422,
                 detail=str(exc),
             ) from exc
 
-        result = {
-            "video_id": video_id,
-            **transcription,
-        }
+        result = await audio_transcriber.transcribe(audio_path)
 
         save_analysis_json(
             AUDIO_DIR / f"{video_id}.json",
@@ -513,6 +516,8 @@ class VideoService:
             "transcription.json",
             result,
         )
+
+        self.analysis_cache.set(cache_key, result)
 
         return result
     
