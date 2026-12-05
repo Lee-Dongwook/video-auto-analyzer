@@ -1,8 +1,7 @@
-import subprocess
 import json
 from pathlib import Path
 
-from scenedetect import ContentDetector, SceneManager, open_video
+from scenedetect import ContentDetector, SceneManager, open_video, save_images
 
 KEYFRAME_DIR = (
     Path(__file__).resolve().parents[3]
@@ -31,21 +30,29 @@ class SceneDetector:
         output_dir = KEYFRAME_DIR / video_id
         output_dir.mkdir(parents=True, exist_ok=True)
 
+        image_paths = save_images(
+            scene_list=scene_list,
+            video=video,
+            num_images=1,
+            image_extension="jpg",
+            image_name_template="scene $SCENE_NUMBER",
+            output_dir=str(output_dir),
+            height=768,
+            threading=True,
+        )
+
         scenes = []
 
         for index, (start, end) in enumerate(scene_list, start=1):
             start_seconds = start.get_seconds()
             end_seconds = end.get_seconds()
-            midpoint = (start_seconds + end_seconds) / 2
 
-            filename = f"scene {index:03d}.jpg"
-            keyframe_path = output_dir / filename
+            filenames = image_paths.get(index, [])
 
-            self._extract_keyframe(
-                video_path=video_path,
-                timestamp=midpoint,
-                output_path=keyframe_path,
-            )
+            if not filenames:
+                continue
+            
+            filename = Path(filenames[0]).name
 
             scenes.append(
                 {
@@ -66,48 +73,3 @@ class SceneDetector:
             json.dump(scenes, file, ensure_ascii=False, indent=2)
 
         return scenes
-
-    def _extract_keyframe(
-        self,
-        video_path: Path,
-        timestamps: list[float],
-        output_dir: Path,
-    ) -> list[str]:
-        if not timestamps:
-            return []
-        
-        output_pattern = output_dir / "scene_%03d.jpg"
-
-        select_filter = "+".join(
-            f"eq(t,{timestamp})"
-            for timestamp in timestamps
-        )
-
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-i",
-                str(video_path),
-                "-vf",
-                (
-                    f"select='{select_filter}',"
-                    "scale=768:-2"
-                ),
-                "-vsync",
-                "0",
-                "-q:v",
-                "3",
-                "-threads",
-                "2",
-                "-y",
-                str(output_pattern),
-            ],
-            capture_output=True,
-            check=True,
-            timeout=120,
-        )
-
-        return [
-            f"scene_{index:03d}.jpg"
-            for index in range(1, len(timestamps) + 1)
-        ]
