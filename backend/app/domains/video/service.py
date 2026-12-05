@@ -63,6 +63,27 @@ def save_analysis_result(video_id: str, filename: str, data: dict[str, Any]) -> 
         )
 
 class VideoService:
+    def _validate_video_id(self, video_id: str) -> None:
+        try:
+            UUID(video_id)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid video ID.",
+            ) from exc
+    
+    def _get_video_path(self, video_id: str) -> Path:
+        self._validate_video_id(video_id)
+
+        files = list(STORAGE_DIR.glob(f"{video_id}.*"))
+
+        if not files:
+            raise HTTPException(
+                status_code=404,
+                detail="Video not found.",
+            )
+        return files[0]
+
     async def upload_video(self, file: UploadFile) -> dict:
         extension = Path(file.filename or "").suffix.lower()
 
@@ -107,14 +128,7 @@ class VideoService:
         }
     
     def get_video_metadata(self, video_id: str) -> dict:
-        try:
-            UUID(video_id)
-        except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid video ID.",
-            )
-        
+        video_path = self._get_video_path(video_id)
         files = list(STORAGE_DIR.glob(f"{video_id}.*"))
 
         if not files:
@@ -142,7 +156,7 @@ class VideoService:
                 "avg_frame_rate,r_frame_rate,nb_frames"
                 ),
                 "-of", "json",
-                str(files[0]),
+                str(video_path),
             ],
             capture_output=True,
             text=True,
@@ -212,13 +226,7 @@ class VideoService:
         }
     
     def detect_video_scenes(self, video_id: str) -> dict:
-        try:
-            UUID(video_id)
-        except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid video ID.",
-            )
+        video_path = self._get_video_path(video_id)
         
         files = list(STORAGE_DIR.glob(f"{video_id}.*"))
 
@@ -232,7 +240,7 @@ class VideoService:
 
         try:
             scenes = detector.detect(
-                video_path=files[0],
+                video_path=video_path,
                 video_id=video_id,
             )
         except subprocess.TimeoutExpired:
@@ -331,13 +339,7 @@ class VideoService:
         return result
     
     def analyze_video_audio(self, video_id: str) -> dict:
-        try:
-            UUID(video_id),
-        except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid video ID.",
-            )
+        video_path = self._get_video_path(video_id)
         
         files = list(STORAGE_DIR.glob(f"{video_id}.*"))
 
@@ -350,9 +352,9 @@ class VideoService:
         audio_path = AUDIO_DIR / f"{video_id}.wav"
 
         try:
-            if not audio_path.exist():
+            if not audio_path.exists():
                 audio_extractor.extract(
-                    video_path=files[0],
+                    video_path=video_path,
                     output_path=audio_path,
                 )
             
