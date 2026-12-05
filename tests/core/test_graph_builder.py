@@ -93,7 +93,14 @@ async def test_graph_executes_agents_in_order():
         decision_provider=FakeDecisionProvider()
     )
 
-    graph = build_graph(supervisor)
+    agent = FakeSuccessAgent("video_analysis")
+
+    graph = build_graph(
+        supervisor=supervisor,
+        agent_registry={
+            "video_analysis": create_agent_node(agent)
+        },
+    )
 
     result = await graph.ainvoke(
         {
@@ -117,7 +124,7 @@ async def test_graph_executes_agents_in_order():
     assert len(result["agent_results"]) == 1
     assert result["agent_results"][0]["agent"] == "video_analysis"
     assert result["agent_results"][0]["status"] == "completed"
-    assert result["agent_results"][0]["output_refs"] == []
+    assert result["agent_results"][0]["output_refs"] == ["scene-001"]
     assert result["agent_results"][0]["error"] is None
 
 @pytest.mark.asyncio

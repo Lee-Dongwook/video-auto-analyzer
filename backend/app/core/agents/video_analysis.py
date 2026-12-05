@@ -1,5 +1,3 @@
-import asyncio
-
 from app.core.agents.base import BaseAgent
 from app.core.state import GraphState
 from app.domains.video.service import VideoService
@@ -23,10 +21,7 @@ class VideoAnalysisAgent(BaseAgent):
         output_refs: list[str] = []
 
         for video_id in source_video_ids:
-            result = await asyncio.to_thread(
-                self.video_service.analyze_video,
-                video_id,
-            )
+            result = await self.video_service.analyze_video_async(video_id)
 
             if result.get("status") != "completed":
                 raise RuntimeError(
