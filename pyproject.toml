@@ -27,6 +27,7 @@ dev = [
     "httpx",
     "ruff",
     "pytest-asyncio>=1.5.0",
+    "langgraph-cli[inmem]>=0.4.45",
 ]
 
 [tool.setuptools.packages.find]

@@ -4,6 +4,7 @@ from typing import Any
 from app.core.agents.base import BaseAgent
 from app.core.schemas import AgentExecutionResult
 from app.core.state import AgentName, GraphState
+from app.core.agents.video_analysis import VideoAnalysisAgent
 
 
 class PlaceholderAgent(BaseAgent):
@@ -79,7 +80,7 @@ def create_agent_node(agent: BaseAgent):
 
 def create_agent_registry() -> dict[AgentName, Any]:
     agents: list[BaseAgent] = [
-        PlaceholderAgent("video_analysis"),
+        VideoAnalysisAgent(),
         PlaceholderAgent("video_editing"),
         PlaceholderAgent("content"),
         PlaceholderAgent("publishing"),

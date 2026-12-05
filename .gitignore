@@ -35,3 +35,6 @@ htmlcov/
 
 # File
 backend/storage/*
+
+# LangGraph
+.langgraph-api/
