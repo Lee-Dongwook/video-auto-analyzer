@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -11,6 +12,13 @@ class Settings(BaseSettings):
     llm_model: str = "qwen2.5-coder:7b"
     vision_model: str = "qwen2.5vl:3b"
     ollama_base_url: str = "http://localhost:11434"
+
+    execution_profile: Literal["local", "server"] = "local"
+    max_media_workers: int = 1
+    max_ai_workers: int = 1
+    max_llm_concurrency: int = 1
+    ffmpeg_threads: int = 2
+    enable_analysis_cache: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",
