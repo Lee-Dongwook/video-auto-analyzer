@@ -9,6 +9,7 @@ from typing import Any
 from uuid import uuid4, UUID
 
 from fastapi import HTTPException, UploadFile
+from app.core.config import settings
 from app.core.runtime.resource_manager import resource_manager
 from app.core.runtime.analysis_cache import AnalysisCache
 from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
@@ -351,6 +352,22 @@ class VideoService:
     
     def analyze_video_audio(self, video_id: str) -> dict:
         video_path = self._get_video_path(video_id)
+        cache_key = self.analysis_cache.create_cache_key(
+            video_path=video_path,
+            stage="audio_transcription",
+            version=settings.llm_model,
+        )
+
+        cached_result = self.analysis_cache.get(cache_key)
+
+        if cached_result is not None:
+            save_analysis_result(
+                video_id,
+                "transcription.json",
+                cached_result,
+            )
+            return cached_result
+
         audio_path = AUDIO_DIR / f"{video_id}.wav"
 
         try:
