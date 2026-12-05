@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 import asyncio
+import hashlib
 
 from fractions import Fraction
 from pathlib import Path
@@ -420,11 +421,58 @@ class VideoService:
     
     def analyze_video_intelligence(self, video_id: str, metadata: dict | None = None,) -> dict:
         video_path = self._get_video_path(video_id)
+        analysis_dir = ANALYSIS_DIR / video_id
+
+        visual_path = analysis_dir / "visual_analysis.json"
+        audio_path = analysis_dir / "transcription.json"
+        
+        if not visual_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail="Visual analysis not found.",
+            )
+
+        with visual_path.open(encoding="utf-8") as file:
+            visual_data = json.load(file)
+        
+        audio_data = {}
+
+        if audio_path.exists():
+            with audio_path.open(encoding="utf-8") as file:
+                audio_data = json.load(file)
+
+        input_hash = hashlib.sha256()
+
+        input_hash.update(
+            json.dumps(
+                visual_data,
+                sort_keys=True,
+                ensure_ascii=False,
+            ).encode("utf-8")
+        )
+
+        input_hash.update(
+            json.dumps(
+                audio_data,
+                sort_keys=True,
+                ensure_ascii=False,
+            ).encode("utf-8")
+        )
+
+        cache_version = hashlib.sha256(
+            json.dumps(
+                {
+                    "model": settings.llm_model,
+                    "input_hash": input_hash.hexdigest(),
+                },
+                sort_keys=True,
+            ).encode("utf-8")
+        ).hexdigest()
 
         cache_key = self.analysis_cache.create_cache_key(
             video_path=video_path,
             stage="intelligence_analysis",
-            version=settings.llm_model,
+            version=cache_version,
         )
 
         cached_result = self.analysis_cache.get(cache_key)
@@ -436,25 +484,6 @@ class VideoService:
                 cached_result,
             )
             return cached_result
-
-        analysis_dir = ANALYSIS_DIR / video_id
-
-        visual_path = analysis_dir / "visual_analysis.json"
-        audio_path = analysis_dir / "transcription.json"
-
-        if not visual_path.exists():
-            raise HTTPException(
-                status_code=404,
-                detail="Visual analysis not found.",
-            )
-        with visual_path.open(encoding="utf-8") as file:
-            visual_data = json.load(file)
-        
-        audio_data = {}
-
-        if audio_path.exists():
-            with audio_path.open(encoding="utf-8") as file:
-                audio_data = json.load(file)
         
         if metadata is None:
             metadata = self.get_video_metadata(video_id)
