@@ -5,12 +5,18 @@ class VideoContextBuilder:
         video_id: str,
         duration_seconds: float,
         visual_data: dict,
-        audio_data: dict,
+        audio_data: dict | None = None,
     ) -> dict:
-
         timeline = []
 
-        for scene in visual_data["scenes"]:
+        audio_data = audio_data or {}
+        scenes = visual_data.get("scenes", [])
+        segments = sorted(
+            audio_data.get("segments", []),
+            key=lambda segment: segment["start_seconds"]
+        )
+
+        for scene in scenes:
             scene_start = scene["start_seconds"]
             scene_end = scene["end_seconds"]
 
@@ -18,7 +24,7 @@ class VideoContextBuilder:
 
             matched_segments = []
 
-            for segment in audio_data["segments"]:
+            for segment in segments:
                 segment_start = segment["start_seconds"]
                 segment_end = segment["end_seconds"]
 
