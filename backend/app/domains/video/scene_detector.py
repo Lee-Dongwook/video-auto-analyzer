@@ -24,7 +24,7 @@ class SceneDetector:
             )
         )
 
-        scene_manager.detect_scenes(video=video)
+        scene_manager.detect_scenes(video=video, frame_skip=1,)
         scene_list = scene_manager.get_scene_list()
 
         output_dir = KEYFRAME_DIR / video_id
@@ -37,6 +37,7 @@ class SceneDetector:
             image_extension="jpg",
             image_name_template="scene $SCENE_NUMBER",
             output_dir=str(output_dir),
+            width=768,
             height=768,
             threading=True,
         )

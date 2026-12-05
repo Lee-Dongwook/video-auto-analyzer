@@ -1,8 +1,10 @@
 import json
+from math import e
 import shutil
 import subprocess
 import asyncio
 import hashlib
+import logging
 
 from fractions import Fraction
 from pathlib import Path
@@ -25,6 +27,8 @@ from app.domains.video.intelligence_analyzer import (
     VideoIntelligenceAnalyzer,
 )
 from app.domains.video.context_builder import VideoContextBuilder
+
+logger = logging.getLogger(__name__)
 
 STORAGE_DIR = Path(__file__).resolve().parents[3] / "storage" / "videos"
 AUDIO_DIR = (
@@ -93,6 +97,49 @@ class VideoService:
                 detail="Video not found.",
             )
         return files[0]
+
+    def _build_analysis_result(
+        self,
+        video_id: str,
+        metadata: dict,
+        output_refs: list[str],
+    ) -> dict:
+        return {
+            "video_id": video_id,
+            "status": "completed",
+            "has_audio": metadata["has_audio"],
+            "output_refs": output_refs,
+        }
+    
+    def _save_analysis_error(
+        self,
+        video_id: str,
+        stage: str,
+        error: Exception,
+    ) -> None:
+        error_path = ANALYSIS_DIR / video_id / "errors.json"
+
+        errors = []
+
+        if error_path.exists():
+            try:
+                with error_path.open(encoding="utf-8") as file:
+                    errors = json.load(file)
+            except (json.JSONDecodeError, OSError):
+                errors = []
+
+        errors.append(
+            {
+                "stage": stage,
+                "error_type": type(error).__name__,
+                "message": str(error),
+            }
+        )
+
+        save_analysis_json(
+            error_path,
+            {"errors": errors},
+        )
 
     async def upload_video(self, file: UploadFile) -> dict:
         extension = Path(file.filename or "").suffix.lower()
@@ -251,6 +298,54 @@ class VideoService:
         video_path = self._get_video_path(video_id)
         detector = SceneDetector()
 
+        keyframe_dir = KEYFRAME_DIR / video_id
+        manifest_path = keyframe_dir / "scene.json"
+
+        cache_version = json.dumps(
+            {
+                "threshold": detector.threshold,
+                "min_scene_len": 15,
+                "num_images": 1,
+                "keyframe_width": 768,
+                "keyframe_height": 768,
+            },
+            sort_keys=True,
+        )
+
+        cache_key = self.analysis_cache.create_cache_key(
+            video_path=video_path,
+            stage="scene_detection",
+            version=cache_version,
+        )
+
+        cached_result = self.analysis_cache.get(cache_key)
+
+        if cached_result is not None:
+            scenes = cached_result.get("scenes", [])
+
+            keyframes_exist = all(
+                (keyframe_dir / scene["keyframe_filename"]).is_file()
+                for scene in scenes
+                if scene.get("keyframe_filename")
+            )
+
+            if (
+                isinstance(scenes, list)
+                and keyframes_exist
+                and manifest_path.is_file()
+            ):  
+                logger.info(
+                    "Scene detection cache hit: video_id=%s, scenes=%d",
+                    video_id,
+                    len(scenes),
+                )
+
+                return {
+                    "video_id": video_id,
+                    "scene_count": len(scenes),
+                    "scenes": scenes,
+                }
+
         try:
             scenes = detector.detect(
                 video_path=video_path,
@@ -271,6 +366,8 @@ class VideoService:
                 status_code=422,
                 detail=f"Scene detection failed: {exc}",
             )
+        
+        self.analysis_cache.set(cache_key,{"scenes":scenes})
         
         return {
             "video_id": video_id,
@@ -549,24 +646,32 @@ class VideoService:
                 f"analysis:{video_id}:audio"
             )
         
-        self.analyze_video_intelligence(video_id)
+        self.analyze_video_intelligence(video_id, metadata,)
 
         output_refs.append(
             f"analysis:{video_id}:intelligence"
         )
 
-        return {
-            "video_id": video_id,
-            "status": "completed",
-            "has_audio": metadata["has_audio"],
-            "output_refs": output_refs,
-        }
+        return self._build_analysis_result(
+            video_id=video_id,
+            metadata=metadata,
+            output_refs=output_refs,
+        )
+
     async def analyze_video_async(self, video_id: str) -> dict:
-        async with resource_manager.media_slot():
-            metadata = await asyncio.to_thread(
-                self.get_video_metadata,
-                video_id,
+        try:
+            async with resource_manager.media_slot():
+                metadata = await asyncio.to_thread(
+                    self.get_video_metadata,
+                    video_id,
+                )
+        except Exception as exc:
+            self._save_analysis_error(
+                video_id=video_id,
+                stage="metadata",
+                error=exc
             )
+            raise
 
         save_analysis_result(
             video_id,
@@ -578,11 +683,19 @@ class VideoService:
             f"analysis:{video_id}:metadata",
         ]
 
-        async with resource_manager.media_slot():
-            scene_result = await asyncio.to_thread(
-                self.detect_video_scenes,
-                video_id,
+        try:
+            async with resource_manager.media_slot():
+                scene_result = await asyncio.to_thread(
+                    self.detect_video_scenes,
+                    video_id,
+                )
+        except Exception as exc:
+            self._save_analysis_error(
+                video_id=video_id,
+                stage="scene_detection",
+                error=exc,
             )
+            raise
 
         save_analysis_result(
             video_id,
@@ -594,41 +707,64 @@ class VideoService:
             f"analysis:{video_id}:scenes"
         )
 
-        async with resource_manager.ai_slot():
-            await asyncio.to_thread(
-                self.analyze_video_visuals,
-                video_id,
+        try:
+            async with resource_manager.ai_slot():
+                await asyncio.to_thread(
+                    self.analyze_video_visuals,
+                    video_id,
+                )
+        except Exception as exc:
+            self._save_analysis_error(
+                video_id=video_id,
+                stage="visual_analysis",
+                error=exc,
             )
+            raise
 
         output_refs.append(
             f"analysis:{video_id}:visual"
         )
 
         if metadata["has_audio"]:
-            async with resource_manager.ai_slot():
-                await asyncio.to_thread(
-                    self.analyze_video_audio,
-                    video_id,
+            try:
+                async with resource_manager.ai_slot():
+                    await asyncio.to_thread(
+                        self.analyze_video_audio,
+                        video_id,
+                    )
+            except Exception as exc:
+                self._save_analysis_error(
+                    video_id=video_id,
+                    stage="audio_analysis",
+                    error=exc,
                 )
+                raise
 
             output_refs.append(
                 f"analysis:{video_id}:audio"
             )
 
-        async with resource_manager.llm_slot():
-            await asyncio.to_thread(
-                self.analyze_video_intelligence,
-                video_id,
-                metadata,
+        try:
+            async with resource_manager.llm_slot():
+                await asyncio.to_thread(
+                    self.analyze_video_intelligence,
+                    video_id,
+                    metadata,
+                )
+        except Exception as exc:
+            self._save_analysis_error(
+                video_id=video_id,
+                stage="intelligence_analysis",
+                error=exc,
             )
+            raise
 
         output_refs.append(
             f"analysis:{video_id}:intelligence"
         )
 
-        return {
-            "video_id": video_id,
-            "status": "completed",
-            "has_audio": metadata["has_audio"],
-            "output_refs": output_refs,
-        }        
+        return self._build_analysis_result(
+            video_id=video_id,
+            metadata=metadata,
+            output_refs=output_refs,
+        )      
