@@ -278,13 +278,23 @@ class VideoService:
         }
     
     def analyze_video_visuals(self, video_id: str) -> dict:
-        try:
-            UUID(video_id)
-        except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid video ID.",
+        video_path = self._get_video_path(video_id)
+
+        cache_key = self.analysis_cache.create_cache_key(
+            video_path=video_path,
+            stage="visual_analysis",
+            version=settings.vision_model,
+        )
+
+        cached_result = self.analysis_cache.get(cache_key)
+
+        if cached_result is not None:
+            save_analysis_result(
+                video_id,
+                "visual_analysis.json",
+                cached_result,
             )
+            return cached_result
         
         keyframe_dir = (
             Path(__file__).resolve().parents[3]
@@ -339,6 +349,11 @@ class VideoService:
 
         save_analysis_json(
             KEYFRAME_DIR / video_id / "visual_analysis.json",
+            result,
+        )
+
+        self.analysis_cache.set(
+            cache_key,
             result,
         )
 
