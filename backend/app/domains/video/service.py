@@ -1,6 +1,7 @@
 import json
 import shutil
 import subprocess
+import asyncio
 
 from fractions import Fraction
 from pathlib import Path
@@ -8,6 +9,7 @@ from typing import Any
 from uuid import uuid4, UUID
 
 from fastapi import HTTPException, UploadFile
+from app.core.runtime.resource_manager import resource_manager
 from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
 from app.domains.video.visual_analyzer import VisualAnalyzer
 from app.domains.video.schemas import (
@@ -450,3 +452,73 @@ class VideoService:
             "has_audio": metadata["has_audio"],
             "output_refs": output_refs,
         }
+    async def analyze_video_async(self, video_id: str) -> dict:
+        async with resource_manager.media_slot():
+            metadata = await asyncio.to_thread(
+                self.get_video_metadata,
+                video_id,
+            )
+
+        save_analysis_result(
+            video_id,
+            "metadata.json",
+            metadata,
+        )
+
+        output_refs = [
+            f"analysis:{video_id}:metadata",
+        ]
+
+        async with resource_manager.media_slot():
+            scene_result = await asyncio.to_thread(
+                self.detect_video_scenes,
+                video_id,
+            )
+
+        save_analysis_result(
+            video_id,
+            "scenes.json",
+            scene_result,
+        )
+
+        output_refs.append(
+            f"analysis:{video_id}:scenes"
+        )
+
+        async with resource_manager.ai_slot():
+            await asyncio.to_thread(
+                self.analyze_video_visuals,
+                video_id,
+            )
+
+        output_refs.append(
+            f"analysis:{video_id}:visual"
+        )
+
+        if metadata["has_audio"]:
+            async with resource_manager.ai_slot():
+                await asyncio.to_thread(
+                    self.analyze_video_audio,
+                    video_id,
+                )
+
+            output_refs.append(
+                f"analysis:{video_id}:audio"
+            )
+
+        async with resource_manager.llm_slot():
+            await asyncio.to_thread(
+                self.analyze_video_intelligence,
+                video_id,
+            )
+
+        output_refs.append(
+            f"analysis:{video_id}:intelligence"
+        )
+
+        return {
+            "video_id": video_id,
+            "status": "completed",
+            "has_audio": metadata["has_audio"],
+            "output_refs": output_refs,
+        }        
