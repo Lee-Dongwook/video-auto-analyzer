@@ -60,3 +60,49 @@ def test_analysis_cache_does_not_store_when_disabled(
 
     assert not (tmp_path / "disabled-cache-key.json").exists()
     assert cache.get("disabled-cache-key") is None
+
+
+def test_analysis_cache_key_is_stable_for_same_video(
+    tmp_path: Path,
+):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"sample-video-content")
+
+    cache = AnalysisCache(cache_dir=tmp_path / "cache")
+
+    first_key = cache.create_cache_key(
+        video_path=video_path,
+        stage="visual_analysis",
+        version="qwen2.5vl:3b",
+    )
+
+    second_key = cache.create_cache_key(
+        video_path=video_path,
+        stage="visual_analysis",
+        version="qwen2.5vl:3b",
+    )
+
+    assert first_key == second_key
+
+
+def test_analysis_cache_key_changes_when_version_changes(
+    tmp_path: Path,
+):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"sample-video-content")
+
+    cache = AnalysisCache(cache_dir=tmp_path / "cache")
+
+    first_key = cache.create_cache_key(
+        video_path=video_path,
+        stage="visual_analysis",
+        version="qwen2.5vl:3b",
+    )
+
+    second_key = cache.create_cache_key(
+        video_path=video_path,
+        stage="visual_analysis",
+        version="qwen2.5vl:7b",
+    )
+
+    assert first_key != second_key

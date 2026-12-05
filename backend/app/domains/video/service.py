@@ -419,7 +419,23 @@ class VideoService:
         return result
     
     def analyze_video_intelligence(self, video_id: str, metadata: dict | None = None,) -> dict:
-        self._get_video_path(video_id)
+        video_path = self._get_video_path(video_id)
+
+        cache_key = self.analysis_cache.create_cache_key(
+            video_path=video_path,
+            stage="intelligence_analysis",
+            version=settings.llm_model,
+        )
+
+        cached_result = self.analysis_cache.get(cache_key)
+
+        if cached_result is not None:
+            save_analysis_result(
+                video_id,
+                "intelligence.json",
+                cached_result,
+            )
+            return cached_result
 
         analysis_dir = ANALYSIS_DIR / video_id
 
@@ -452,6 +468,11 @@ class VideoService:
 
         analyzer = VideoIntelligenceAnalyzer()
         result = analyzer.analyze(context)
+
+        self.analysis_cache.set(
+            cache_key,
+            result,
+        )
 
         save_analysis_result(
             video_id,
