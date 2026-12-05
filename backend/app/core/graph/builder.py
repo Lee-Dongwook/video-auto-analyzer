@@ -15,9 +15,15 @@ def route_after_supervisor(state: GraphState) -> str:
     return route_to_next_agent(state) or "finish"
 
 def route_after_agent(state: GraphState) -> str:
+    if state.get("task_status") == "failed":
+        return "finish"
+
     return route_to_next_agent(state) or "finish"
 
 def finalize_execution(state: GraphState) -> dict:
+    if state.get("task_status") == "failed":
+        return {}
+        
     return {
         "task_status": "completed",
     }

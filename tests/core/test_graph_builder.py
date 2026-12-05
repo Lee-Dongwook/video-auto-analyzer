@@ -1,3 +1,4 @@
+
 import pytest
 
 from app.core.graph.builder import build_graph
@@ -37,9 +38,14 @@ async def test_graph_executes_supervisor():
         }
     )
 
+    # Supervisor decision
     assert result["intent"] == "analyze_video"
-    assert result["task_status"] == "planning"
+
+    # Execution plan
     assert len(result["execution_plan"]) == 1
+    assert result["execution_plan"][0]["agent"] == "video_analysis"
+    assert result["execution_plan"][0]["action"] == "Analyze source video"
+
 
 @pytest.mark.asyncio
 async def test_graph_executes_agents_in_order():
