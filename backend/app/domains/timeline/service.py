@@ -1,0 +1,184 @@
+from uuid import UUID
+
+from app.domains.timeline.schemas import (
+    TimelineSchema,
+    TrackSchema,
+    ClipSchema,
+)
+
+class TimelineService:
+    def __init__(self) -> None:
+        self._timelines: dict[UUID, TimelineSchema] = {}
+    
+    def _validate_clip_overlap(
+        self,
+        track: TrackSchema,
+        new_clip: ClipSchema,
+    ) -> None:
+        for existing_clip in track.clips:
+            overlaps = (
+                new_clip.timeline_start < existing_clip.timeline_end
+                and existing_clip.timeline_start < new_clip.timeline_end
+            )
+
+            if overlaps:
+                raise ValueError(
+                    f"Clip overlaps with existing clip: {existing_clip.id}"
+                )
+    
+    def create_timeline(self, timeline: TimelineSchema) -> TimelineSchema:
+        if timeline.id in self._timelines:
+            raise ValueError("Timeline already exists")
+        
+        self._timelines[timeline.id] = timeline
+        return timeline
+    
+    def get_timeline(
+        self,
+        timeline_id: UUID,
+    ) -> TimelineSchema:
+        timeline = self._timelines.get(timeline_id)
+
+        if timeline is None:
+            raise ValueError("Timeline not found")
+        
+        return timeline
+
+    def update_timeline(
+        self,
+        timeline_id: UUID,
+        timeline: TimelineSchema,
+    ) -> TimelineSchema:
+        if timeline_id not in self._timelines:
+            raise ValueError("Timeline not found")
+        
+        if timeline.id != timeline_id:
+            raise ValueError("Timeline ID cannot be changed")
+
+        self._timelines[timeline_id] = timeline
+        return timeline
+    
+    def delete_timeline(
+        self,
+        timeline_id: UUID,
+    ) -> None:
+        if timeline_id not in self._timelines:
+            raise ValueError("Timeline not found")
+
+        del self._timelines[timeline_id]
+    
+    def add_track(
+        self,
+        timeline_id: UUID,
+        track: TrackSchema,
+    ) -> TimelineSchema:
+        timeline = self.get_timeline(timeline_id)
+        timeline.tracks.append(track)
+
+    def add_clip(
+        self,
+        timeline_id: UUID,
+        track_id: UUID,
+        clip: ClipSchema,
+    ) -> TimelineSchema:
+        timeline = self.get_timeline(timeline_id)
+
+        track = next(
+            (
+                item for item in timeline.tracks if item.id == track_id
+            ),
+            None,
+        )
+
+        if track is None:
+            raise ValueError("Track not found")
+        
+        if clip.type != track.type:
+            raise ValueError(
+                f"{clip.type.value} clip cannot be added "
+                f"to {track.type.value} track"
+            )
+        self._validate_clip_overlap(track, clip)
+        track.clips.append(clip)
+
+        return timeline
+
+    def remove_clip(
+        self,
+        timeline_id: UUID,
+        track_id: UUID,
+        clip_id: UUID,
+    ) -> TimelineSchema:
+        timeline = self.get_timeline(timeline_id)
+
+        track = next(
+            (item for item in timeline.tracks if item.id == track_id),
+            None,
+        )
+
+        if track is None:
+            raise ValueError("Track not found")
+        
+        original_count = len(track.clips)
+
+        track.clips = [
+            clip for clip in track.clips
+            if clip.id != clip_id
+        ]
+
+        if len(track.clips) == original_count:
+            raise ValueError("Clip not found")
+        
+        return timeline
+
+    def move_clip(
+        self,
+        timeline_id: UUID,
+        track_id: UUID,
+        clip_id: UUID,
+        timeline_start: float,
+    ) -> TimelineSchema:
+        if timeline_start < 0:
+            raise ValueError("timeline_start must be greater than or equal to 0")
+
+        timeline = self.get_timeline(timeline_id)
+
+        track = next(
+            (item for item in timeline.tracks if item.id == track_id),
+            None,
+        )
+
+        if track is None:
+            raise ValueError("Track not found")
+
+        clip = next(
+            (item for item in track.clips if item.id == clip_id),
+            None,
+        )
+
+        if clip is None:
+            raise ValueError("Clip not found")
+
+        updated_clip = clip.model_copy(
+            update={"timeline_start": timeline_start}
+        )
+
+        self._validate_clip_overlap(
+            TrackSchema(
+                id=track.id,
+                name=track.name,
+                type=track.type,
+                clips=[
+                    item for item in track.clips
+                    if item.id != clip_id
+                ],
+            ),
+            updated_clip,
+        )
+
+        track.clips = [
+            updated_clip if item.id == clip_id else item
+            for item in track.clips
+        ]
+
+        return timeline
