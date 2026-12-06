@@ -1,6 +1,8 @@
 import re
 import unicodedata
 import mimetypes
+import asyncio
+import json
 
 from pathlib import Path
 
@@ -112,6 +114,60 @@ class FileValidator:
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 detail="File signature does not match extension",
             )
+    
+    async def validate_video_file(self, file_path: Path) -> dict:
+        process = await asyncio.create_subprocess_exec(
+            "ffprobe",
+            "-v", "error",
+            "-show_streams",
+            "-show_format",
+            "-of", "json",
+            str(file_path),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+
+        try:
+            stdout, stderr = await asyncio.wait_for(
+                process.communicate(),
+                timeout=30,
+            )
+        except asyncio.TimeoutError:
+            process.kill()
+            await process.communicate()
+            raise HTTPException(
+                status_code=422,
+                detail="Video vaildation timed out",
+            )
+        
+        if process.returncode != 0:
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid or corrupted video file",
+            )
+        
+        try:
+            metadata = json.loads(stdout)
+        except json.JSONDecodeError:
+            raise HTTPException(
+                status_code=422,
+                detail="Unable to read video metadata",
+            )
+        
+        video_streams = [
+            stream
+            for stream in metadata.get("streams", [])
+            if stream.get("codec_type") == "video"
+        ]
+
+        if not video_streams:
+            raise HTTPException(
+                status_code=422,
+                detail="No video stream found",
+            )
+        
+        return metadata
+
 
     async def validate(self, file: UploadFile) -> None:
         if not file.filename:

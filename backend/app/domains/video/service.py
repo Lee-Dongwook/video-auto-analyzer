@@ -189,6 +189,9 @@ class VideoService:
 
         finally:
             await file.close()
+
+        
+        await self.video_validator.validate_video_file(file_path)
         
         return {
             "video_id": video_id,
