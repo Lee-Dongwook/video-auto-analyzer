@@ -1,4 +1,6 @@
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, TypedDict, Annotated
+from langchain_core.messages import AnyMessage
+from langgraph.graph.message import add_messages
 
 TaskStatus = Literal[
     "pending",
@@ -33,6 +35,9 @@ class ExecutionStep(TypedDict):
     output_refs: list[str]
 
 class GraphState(TypedDict, total=False):
+    # Chat Messages
+    messages: Annotated[list[AnyMessage], add_messages]
+
     thread_id: str
     task_id: str
     user_id: str
