@@ -38,3 +38,20 @@ backend/storage/*
 
 # LangGraph
 .langgraph-api/
+
+# Frontend
+node_modules/
+dist/
+.vite/
+*.local
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# TypeScript
+*.tsbuildinfo
+
+# Package manager
+.pnpm-store/
