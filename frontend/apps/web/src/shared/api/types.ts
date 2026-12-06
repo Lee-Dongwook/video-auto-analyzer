@@ -1,9 +1,5 @@
-export interface ApiError {
-  detail: string;
-}
-
 export interface HealthResponse {
-  status: string;
+  status: "ok";
 }
 
 export interface ReadinessResponse {
@@ -12,4 +8,8 @@ export interface ReadinessResponse {
     ffmpeg: boolean;
     ffprobe: boolean;
   };
+}
+
+export interface ApiError {
+  detail: string;
 }

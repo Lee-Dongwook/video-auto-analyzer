@@ -67,23 +67,6 @@ export interface AudioAnalysisResponse {
   segments: TranscriptSegment[];
 }
 
-export interface VideoTimelineItem {
-  start_seconds: number;
-  end_seconds: number;
-  visual_description: string | null;
-  objects: string[];
-  actions: string[];
-  mood: string[];
-  transcript: string;
-}
-
-export interface VideoContextResponse {
-  video_id: string;
-  duration_seconds: number;
-  language: string | null;
-  timeline: VideoTimelineItem[];
-}
-
 export interface VideoIntelligenceResponse {
   video_id: string;
   summary: string;

@@ -14,7 +14,7 @@ export const videoApi = {
     const formData = new FormData();
     formData.append("file", file);
 
-    return apiClient<VideoUploadResponse>("/videos", {
+    return apiClient("/videos", {
       method: "POST",
       body: formData,
     });

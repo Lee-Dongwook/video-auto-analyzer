@@ -7,27 +7,12 @@ export type ExecutionStatus =
   | "completed"
   | "failed";
 
-export type AgentStatus = "pending" | "running" | "completed" | "failed";
-
 export interface ExecutionRequest {
   task_id?: string | null;
   user_id?: string | null;
   project_id?: string | null;
   user_request: string;
   source_video_ids: string[];
-}
-
-export interface ExecutionStep {
-  agent: string;
-  action: string;
-  status: AgentStatus;
-  depends_on?: string[];
-  input_refs: string[];
-  output_refs: string[];
-}
-
-export interface ExecutionError {
-  [key: string]: unknown;
 }
 
 export interface ExecutionResponse {
@@ -43,7 +28,7 @@ export interface ExecutionStateResponse {
   task_status: ExecutionStatus | null;
   current_agent: string | null;
   next_agent: string | null;
-  execution_plan: ExecutionStep[];
-  errors: ExecutionError[];
+  execution_plan: Record<string, unknown>[];
+  errors: Record<string, unknown>[];
   requires_approval: boolean;
 }

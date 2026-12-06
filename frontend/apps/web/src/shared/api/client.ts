@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL.replace(/\/$/, "");
 
 interface ApiRequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean>;
@@ -26,7 +26,16 @@ export async function apiClient<T>(
   });
 
   if (!response.ok) {
-    throw new Error(`API Error: ${response.status} ${response.statusText}`);
+    let message = `API Error: ${response.status} ${response.statusText}`;
+
+    try {
+      const errorBody = await response.json();
+      message = errorBody.detail ?? message;
+    } catch {
+      // Keep the default HTTP error message.
+    }
+
+    throw new Error(message);
   }
 
   if (response.status === 204) {
