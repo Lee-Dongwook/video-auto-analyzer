@@ -5,6 +5,7 @@ from langgraph.graph import END, START, StateGraph
 from app.core.agents.registry import create_agent_registry
 from app.core.state import AgentName, GraphState
 from app.core.supervisor import Supervisor
+from app.core.graph.nodes.chat_input import chat_input_node
 
 
 def route_after_supervisor(state: GraphState) -> str:
@@ -41,6 +42,7 @@ def build_graph(
 
     graph = StateGraph(GraphState)
 
+    graph.add_node("chat_input", chat_input_node)
     graph.add_node("supervisor", supervisor.analyze_request_node)
 
     for agent_name, agent_node in agent_registry.items():
@@ -48,7 +50,8 @@ def build_graph(
 
     graph.add_node("finalize", finalize_execution)
 
-    graph.add_edge(START, "supervisor")
+    graph.add_edge(START, "chat_input")
+    graph.add_edge("chat_input", "supervisor")
 
     destinations = {
         agent_name: agent_name
