@@ -53,6 +53,7 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
   async function handleDetectScenes() {
     try {
       const result = await detectScenesMutation.mutateAsync(videoId);
+
       setSceneResult(result);
       setVisualResult(null);
       setAudioResult(null);
@@ -65,6 +66,7 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
   async function handleAnalyzeVisuals() {
     try {
       const result = await analyzeVisualsMutation.mutateAsync(videoId);
+
       setVisualResult(result);
       setIntelligenceResult(null);
     } catch {
@@ -75,6 +77,7 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
   async function handleAnalyzeAudio() {
     try {
       const result = await analyzeAudioMutation.mutateAsync(videoId);
+
       setAudioResult(result);
       setIntelligenceResult(null);
     } catch {
@@ -98,23 +101,35 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
     analyzeAudioMutation.isPending ||
     analyzeIntelligenceMutation.isPending;
 
+  const sectionClass = "rounded-xl border border-border bg-white p-6 shadow-sm";
+
+  const resultCardClass = "rounded-lg border border-border bg-surface p-4";
+
+  const actionButtonClass =
+    "rounded-lg border border-border bg-white px-4 py-3 text-left transition-colors hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-white";
+
+  const mutedTextClass = "text-muted-foreground";
+
   return (
     <div className="space-y-6">
-      {/* Metadata */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
+      {/* Video Metadata */}
+      <section className={sectionClass}>
         <div className="mb-5">
-          <h3 className="text-lg font-semibold">Video Metadata</h3>
-          <p className="mt-1 text-sm text-zinc-400">
+          <h3 className="text-lg font-semibold text-foreground">
+            Video Metadata
+          </h3>
+
+          <p className={`mt-1 text-sm ${mutedTextClass}`}>
             Technical information extracted from the source video.
           </p>
         </div>
 
         {metadataQuery.isPending && (
-          <p className="text-sm text-zinc-500">Loading metadata...</p>
+          <p className={`text-sm ${mutedTextClass}`}>Loading metadata...</p>
         )}
 
         {metadataQuery.isError && (
-          <p className="text-sm text-red-400">{metadataQuery.error.message}</p>
+          <p className="text-sm text-red-600">{metadataQuery.error.message}</p>
         )}
 
         {metadataQuery.data && (
@@ -145,9 +160,13 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
                 value: metadataQuery.data.has_audio ? "Available" : "None",
               },
             ].map((item) => (
-              <div key={item.label} className="rounded-lg bg-zinc-950 p-4">
-                <p className="text-xs text-zinc-500">{item.label}</p>
-                <p className="mt-2 text-sm font-medium text-zinc-200">
+              <div
+                key={item.label}
+                className="rounded-lg border border-border bg-surface p-4"
+              >
+                <p className={`text-xs ${mutedTextClass}`}>{item.label}</p>
+
+                <p className="mt-2 text-sm font-medium text-foreground">
                   {item.value}
                 </p>
               </div>
@@ -156,11 +175,14 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
         )}
       </section>
 
-      {/* Analysis Actions */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
+      {/* Analysis Pipeline */}
+      <section className={sectionClass}>
         <div className="mb-5">
-          <h3 className="text-lg font-semibold">Video Analysis Pipeline</h3>
-          <p className="mt-1 text-sm text-zinc-400">
+          <h3 className="text-lg font-semibold text-foreground">
+            Video Analysis Pipeline
+          </h3>
+
+          <p className={`mt-1 text-sm ${mutedTextClass}`}>
             Extract scenes, visual information, audio transcripts, and video
             intelligence.
           </p>
@@ -171,14 +193,15 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
             type="button"
             onClick={handleDetectScenes}
             disabled={isAnalyzing}
-            className="rounded-lg border border-zinc-700 px-4 py-3 text-left transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className={actionButtonClass}
           >
-            <p className="text-sm font-semibold">
+            <p className="text-sm font-semibold text-foreground">
               {detectScenesMutation.isPending
                 ? "Detecting Scenes..."
                 : "1. Scene Detection"}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+
+            <p className={`mt-1 text-xs ${mutedTextClass}`}>
               Detect scene boundaries and extract keyframes.
             </p>
           </button>
@@ -187,14 +210,15 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
             type="button"
             onClick={handleAnalyzeVisuals}
             disabled={!sceneResult || isAnalyzing}
-            className="rounded-lg border border-zinc-700 px-4 py-3 text-left transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className={actionButtonClass}
           >
-            <p className="text-sm font-semibold">
+            <p className="text-sm font-semibold text-foreground">
               {analyzeVisualsMutation.isPending
                 ? "Analyzing Visuals..."
                 : "2. Visual Analysis"}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+
+            <p className={`mt-1 text-xs ${mutedTextClass}`}>
               Analyze objects, actions, mood, and scene descriptions.
             </p>
           </button>
@@ -203,14 +227,15 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
             type="button"
             onClick={handleAnalyzeAudio}
             disabled={!sceneResult || isAnalyzing}
-            className="rounded-lg border border-zinc-700 px-4 py-3 text-left transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className={actionButtonClass}
           >
-            <p className="text-sm font-semibold">
+            <p className="text-sm font-semibold text-foreground">
               {analyzeAudioMutation.isPending
                 ? "Analyzing Audio..."
                 : "2. Audio Analysis"}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+
+            <p className={`mt-1 text-xs ${mutedTextClass}`}>
               Extract speech, language, and transcript segments.
             </p>
           </button>
@@ -219,14 +244,15 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
             type="button"
             onClick={handleAnalyzeIntelligence}
             disabled={!visualResult || !audioResult || isAnalyzing}
-            className="rounded-lg border border-zinc-700 px-4 py-3 text-left transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className={actionButtonClass}
           >
-            <p className="text-sm font-semibold">
+            <p className="text-sm font-semibold text-foreground">
               {analyzeIntelligenceMutation.isPending
                 ? "Analyzing Intelligence..."
                 : "3. Intelligence Analysis"}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+
+            <p className={`mt-1 text-xs ${mutedTextClass}`}>
               Generate an overall understanding of the video.
             </p>
           </button>
@@ -240,7 +266,7 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
         ].map(
           (mutation, index) =>
             mutation.isError && (
-              <p key={index} className="mt-3 text-sm text-red-400">
+              <p key={index} className="mt-3 text-sm text-red-600">
                 {mutation.error instanceof Error
                   ? mutation.error.message
                   : "Analysis failed."}
@@ -251,32 +277,30 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
 
       {/* Scene Results */}
       {sceneResult && (
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
-          <h3 className="text-lg font-semibold">
+        <section className={sectionClass}>
+          <h3 className="text-lg font-semibold text-foreground">
             Detected Scenes ({sceneResult.scene_count})
           </h3>
 
           <div className="mt-4 space-y-3">
             {sceneResult.scenes.map((scene) => (
-              <div
-                key={scene.scene_number}
-                className="rounded-lg bg-zinc-950 p-4"
-              >
+              <div key={scene.scene_number} className={resultCardClass}>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">
+                  <p className="text-sm font-medium text-foreground">
                     Scene {scene.scene_number}
                   </p>
-                  <span className="text-xs text-zinc-500">
+
+                  <span className={`text-xs ${mutedTextClass}`}>
                     {scene.duration_seconds.toFixed(2)}s
                   </span>
                 </div>
 
-                <p className="mt-2 text-xs text-zinc-400">
+                <p className={`mt-2 text-xs ${mutedTextClass}`}>
                   {formatTime(scene.start_seconds)} -{" "}
                   {formatTime(scene.end_seconds)}
                 </p>
 
-                <p className="mt-2 break-all font-mono text-xs text-zinc-600">
+                <p className="mt-2 break-all font-mono text-xs text-gray-500">
                   {scene.keyframe_filename}
                 </p>
               </div>
@@ -285,24 +309,21 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
         </section>
       )}
 
-      {/* Visual Results */}
+      {/* Visual Analysis Results */}
       {visualResult && (
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
-          <h3 className="text-lg font-semibold">
+        <section className={sectionClass}>
+          <h3 className="text-lg font-semibold text-foreground">
             Visual Analysis ({visualResult.scene_count})
           </h3>
 
           <div className="mt-4 space-y-4">
             {visualResult.scenes.map((scene) => (
-              <div
-                key={scene.scene_number}
-                className="rounded-lg bg-zinc-950 p-4"
-              >
-                <p className="text-sm font-semibold">
+              <div key={scene.scene_number} className={resultCardClass}>
+                <p className="text-sm font-semibold text-foreground">
                   Scene {scene.scene_number}
                 </p>
 
-                <p className="mt-2 text-sm text-zinc-300">
+                <p className="mt-2 text-sm leading-6 text-gray-700">
                   {scene.analysis.description}
                 </p>
 
@@ -313,8 +334,11 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
                   { label: "Tags", values: scene.analysis.tags },
                 ].map((group) => (
                   <div key={group.label} className="mt-3">
-                    <p className="text-xs text-zinc-500">{group.label}</p>
-                    <p className="mt-1 text-sm text-zinc-300">
+                    <p className={`text-xs font-medium ${mutedTextClass}`}>
+                      {group.label}
+                    </p>
+
+                    <p className="mt-1 text-sm text-gray-700">
                       {group.values.length > 0
                         ? group.values.join(", ")
                         : "None"}
@@ -327,21 +351,25 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
         </section>
       )}
 
-      {/* Audio Results */}
+      {/* Audio Analysis Results */}
       {audioResult && (
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
-          <h3 className="text-lg font-semibold">Audio Analysis</h3>
+        <section className={sectionClass}>
+          <h3 className="text-lg font-semibold text-foreground">
+            Audio Analysis
+          </h3>
 
-          <div className="mt-4 rounded-lg bg-zinc-950 p-4">
-            <p className="text-xs text-zinc-500">Detected Language</p>
-            <p className="mt-1 text-sm text-zinc-200">
+          <div className={`mt-4 ${resultCardClass}`}>
+            <p className={`text-xs ${mutedTextClass}`}>Detected Language</p>
+
+            <p className="mt-1 text-sm font-medium text-foreground">
               {audioResult.language ?? "Unknown"}
               {audioResult.language_probability !== null &&
                 ` (${(audioResult.language_probability * 100).toFixed(1)}%)`}
             </p>
 
-            <p className="mt-4 text-xs text-zinc-500">Full Transcript</p>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-300">
+            <p className={`mt-4 text-xs ${mutedTextClass}`}>Full Transcript</p>
+
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-700">
               {audioResult.transcript || "No transcript available."}
             </p>
           </div>
@@ -350,12 +378,15 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
             {audioResult.segments.map((segment, index) => (
               <div
                 key={`${segment.start_seconds}-${index}`}
-                className="flex gap-4 rounded-lg bg-zinc-950 p-3"
+                className="flex gap-4 rounded-lg border border-border bg-surface p-3"
               >
-                <span className="shrink-0 font-mono text-xs text-zinc-500">
+                <span
+                  className={`shrink-0 font-mono text-xs ${mutedTextClass}`}
+                >
                   {formatTime(segment.start_seconds)}
                 </span>
-                <p className="text-sm text-zinc-300">{segment.text}</p>
+
+                <p className="text-sm text-gray-700">{segment.text}</p>
               </div>
             ))}
           </div>
@@ -364,24 +395,34 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
 
       {/* Intelligence Results */}
       {intelligenceResult && (
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
-          <h3 className="text-lg font-semibold">Video Intelligence</h3>
+        <section className={sectionClass}>
+          <h3 className="text-lg font-semibold text-foreground">
+            Video Intelligence
+          </h3>
 
-          <div className="mt-4 rounded-lg bg-zinc-950 p-4">
-            <p className="text-xs text-zinc-500">Summary</p>
-            <p className="mt-2 text-sm leading-6 text-zinc-300">
+          <div className={`mt-4 ${resultCardClass}`}>
+            <p className={`text-xs ${mutedTextClass}`}>Summary</p>
+
+            <p className="mt-2 text-sm leading-6 text-gray-700">
               {intelligenceResult.summary}
             </p>
 
-            <p className="mt-4 text-xs text-zinc-500">Main Topic</p>
-            <p className="mt-1 text-sm text-zinc-200">
+            <p className={`mt-4 text-xs ${mutedTextClass}`}>Main Topic</p>
+
+            <p className="mt-1 text-sm font-medium text-foreground">
               {intelligenceResult.main_topic}
             </p>
           </div>
 
           {[
-            { label: "Key Events", values: intelligenceResult.key_events },
-            { label: "Overall Mood", values: intelligenceResult.overall_mood },
+            {
+              label: "Key Events",
+              values: intelligenceResult.key_events,
+            },
+            {
+              label: "Overall Mood",
+              values: intelligenceResult.overall_mood,
+            },
             {
               label: "Target Audience",
               values: intelligenceResult.target_audience,
@@ -396,10 +437,11 @@ function VideoAnalysis({ videoId }: VideoAnalysisProps) {
             },
           ].map((group) => (
             <div key={group.label} className="mt-4">
-              <h4 className="text-sm font-semibold text-zinc-300">
+              <h4 className="text-sm font-semibold text-foreground">
                 {group.label}
               </h4>
-              <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-zinc-400">
+
+              <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-gray-700">
                 {group.values.map((value, index) => (
                   <li key={`${value}-${index}`}>{value}</li>
                 ))}

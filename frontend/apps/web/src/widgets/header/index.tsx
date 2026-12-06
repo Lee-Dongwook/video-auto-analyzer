@@ -16,13 +16,13 @@ function Header() {
       : "AI Video Platform");
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-zinc-800 px-6">
-      <h1 className="text-sm font-semibold text-zinc-100">{title}</h1>
+    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-white px-6">
+      <h1 className="text-sm font-semibold text-foreground">{title}</h1>
 
       <div className="flex items-center gap-3">
-        <span className="text-xs text-zinc-500">Local Environment</span>
+        <span className="text-xs text-muted-foreground">Local Environment</span>
 
-        <div className="flex size-8 items-center justify-center rounded-full bg-zinc-800 text-xs font-semibold text-zinc-300">
+        <div className="flex size-8 items-center justify-center rounded-full bg-surface text-xs font-semibold text-foreground">
           DW
         </div>
       </div>
