@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.middleware.request_id import RequestIDMiddleware
+from app.core.middleware.request_logging import RequestLoggingMiddleware
 
 app = FastAPI(
     title=settings.app_name,
@@ -20,7 +21,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(RequestIDMiddleware)
-
+app.add_middleware(RequestLoggingMiddleware)
 
 app.include_router(
     api_router,
