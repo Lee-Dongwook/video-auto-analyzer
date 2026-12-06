@@ -1,5 +1,5 @@
 
-.PHONY: install sync lock update run test test-cov lint format check clean
+.PHONY: install sync lock update run test test-cov lint format check clean studio
 
 # Environment
 install:
@@ -44,3 +44,7 @@ clean:
 	rm -rf .venv .pytest_cache .ruff_cache
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 	find . -type f -name "*.pyc" -delete
+
+
+studio:
+	uv run langgraph dev
