@@ -75,6 +75,8 @@ class TimelineService:
         timeline = self.get_timeline(timeline_id)
         timeline.tracks.append(track)
 
+        return timeline
+
     def add_clip(
         self,
         timeline_id: UUID,
