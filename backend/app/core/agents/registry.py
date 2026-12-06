@@ -8,6 +8,7 @@ from app.core.agents.base import BaseAgent
 from app.core.schemas import AgentExecutionResult
 from app.core.state import AgentName, GraphState
 from app.core.agents.video_analysis import VideoAnalysisAgent
+from app.core.agents.retry import execute_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,10 @@ def create_agent_node(agent: BaseAgent):
         )
 
         try:
-            output_refs = await agent.execute(agent_state)
+            output_refs = await agent.execute_with_retry(
+                opeartion=lambda: agent.execute(agent_state),
+                agent_name=agent.name,
+            )
             status = "completed"
             error = None
             error_type = None
