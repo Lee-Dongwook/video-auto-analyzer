@@ -1,4 +1,5 @@
 from typing import Literal
+from datetime import datetime
 
 from pydantic import BaseModel, Field
 
@@ -63,3 +64,10 @@ class AgentExecutionResult(BaseModel):
         default=None,
         description="Error message when execution fails",
     )
+
+class ErrorResponse(BaseModel):
+    code: str
+    message: str
+    request_id: str | None = None
+    timestamp: datetime
+
