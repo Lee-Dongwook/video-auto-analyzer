@@ -71,7 +71,9 @@ class VideoTimelineItem(BaseModel):
     actions: list[str] = Field(default_factory=list)
     mood: list[str] = Field(default_factory=list)
 
-    transcript: str = ""
+    transcript_segments: list[TranscriptSegment] = Field(
+        default_factory=list
+    )
 
 
 class VideoContextResponse(BaseModel):

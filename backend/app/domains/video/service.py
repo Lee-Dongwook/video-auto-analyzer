@@ -502,7 +502,8 @@ class VideoService:
 
         try:
             if not audio_path.exists():
-                audio_extractor.extract(
+                await asyncio.to_thread(
+                    audio_extractor.extract,
                     video_path=video_path,
                     output_path=audio_path,
                 )
@@ -512,7 +513,10 @@ class VideoService:
                 detail=str(exc),
             ) from exc
 
-        result = await audio_transcriber.transcribe(audio_path)
+        result = await asyncio.to_thread(
+            audio_transcriber.transcribe,
+            audio_path,
+        )
 
         save_analysis_json(
             AUDIO_DIR / f"{video_id}.json",
