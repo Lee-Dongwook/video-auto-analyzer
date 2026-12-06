@@ -977,8 +977,8 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 - [ ] Agent 실패 처리 정책 고도화
 - [ ] 재시도 정책
 - [ ] Timeout 처리 및 단계별 제한
-- [ ] 실행 로그 및 추적
-- [ ] LangGraph Checkpointer
+- [x] 실행 로그 및 추적
+- [x] LangGraph Checkpointer
 - [ ] 중단된 작업 복구
 - [ ] 사용자 승인 및 재개 처리
 - [ ] 분석 단계별 진행 상태 저장
