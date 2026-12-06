@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from app.core.config import settings
+from app.core.graph.builder import build_graph
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +22,13 @@ async def lifespan(app: FastAPI):
     ) as checkpointer:
         await checkpointer.setup()
 
+        app.state.checkpointer = checkpointer
+
+        graph = build_graph(checkpointer=checkpointer)
+        app.state.graph = graph
+
         logger.info("LangGraph checkpointer initialized.")
+
         try:
             yield
         finally:
