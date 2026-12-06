@@ -1,3 +1,6 @@
+import re
+import unicodedata
+
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
@@ -51,3 +54,24 @@ class FileValidator:
 
         self.validate_extension(file.filename)
         await self.validate_size(file)
+    
+    def sanitize_filename(self, filename: str) -> str:
+        filename = unicodedata.normalize("NFKC", filename)
+
+        filename = Path(filename).name
+
+        filename = re.sub(
+            r"[^a-zA-Z0-9._-]",
+            "_",
+            filename,
+        )
+
+        filename = filename.strip("._")
+
+        if not filename:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid filename",
+            )
+        
+        return filename

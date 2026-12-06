@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.runtime.resource_manager import resource_manager
 from app.core.runtime.analysis_cache import AnalysisCache
 from app.core.security.file_validator import FileValidator
+from app.core.security.path_validator import validate_storage_path
 from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
 from app.domains.video.visual_analyzer import VisualAnalyzer
 from app.domains.video.schemas import (
@@ -163,7 +164,10 @@ class VideoService:
         STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
         video_id = str(uuid4())
-        file_path = STORAGE_DIR / f"{video_id}{extension}"
+        file_path = validate_storage_path(
+            STORAGE_DIR,
+            f"{video_id}{extension}",
+        )
 
         size = 0
 
