@@ -207,6 +207,12 @@ class TimelineService:
         
         if track.type != TrackType.VIDEO:
             raise ValueError("Scenes can only be added to video tracks")
+
+        new_clips = []
+
+        validation_track = track.model_copy(
+            update={"clips": list(track.clips)}
+        )
         
         for scene in scenes:
             clip = ClipSchema(
@@ -217,10 +223,11 @@ class TimelineService:
                 timeline_start=scene.start_seconds,
             )
 
-            self.add_clip(
-                timeline_id=timeline_id,
-                track_id=track_id,
-                clip=clip,
-            )
+            self._validate_clip_overlap(validation_track, clip)
+
+            validation_track.clips.append(clip)
+            new_clips.append(clip)
+        
+        track.clips.extend(new_clips)
 
         return timeline

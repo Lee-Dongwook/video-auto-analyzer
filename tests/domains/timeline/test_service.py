@@ -371,3 +371,5 @@ def test_add_scenes_with_overlapping_ranges(
             source_video_id=uuid4(),
             scenes=scenes,
         )
+        
+    assert timeline.tracks[0].clips == []
