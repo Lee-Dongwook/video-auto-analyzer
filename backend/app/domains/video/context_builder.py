@@ -11,6 +11,7 @@ class VideoContextBuilder:
 
         audio_data = audio_data or {}
         scenes = visual_data.get("scenes", [])
+
         segments = sorted(
             audio_data.get("segments", []),
             key=lambda segment: segment["start_seconds"]
@@ -35,7 +36,11 @@ class VideoContextBuilder:
                 )
 
                 if overlaps:
-                    matched_segments.append(segment["text"])
+                    matched_segments.append({
+                        "start_seconds": segment_start,
+                        "end_seconds": segment_end,
+                        "text": segment["text"],
+                    })
 
             timeline.append({
                 "start_seconds": scene_start,
