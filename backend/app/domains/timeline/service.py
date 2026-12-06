@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from uuid import UUID
 
 from app.domains.timeline.schemas import (
@@ -231,3 +233,51 @@ class TimelineService:
         track.clips.extend(new_clips)
 
         return timeline
+    
+    def create_timeline_from_scene_file(
+        self,
+        project_id: UUID,
+        source_video_id: UUID,
+        scene_file: Path,
+        name: str = "AI Generated Timeline",
+    ) -> TimelineSchema:
+        if not scene_file.is_file():
+            raise FileNotFoundError(
+                f"Scene manifest not found: {scene_file}"
+            )
+        
+        with scene_file.open("r", encoding="utf-8") as file:
+            scene_data = json.load(file)
+        
+        if not isinstance(scene_data, list):
+            raise ValueError("Scene manifest must contain a list")
+        
+        scenes = [
+            SceneSegmentSchema.model_validate(item)
+            for item in scene_data
+        ]
+
+        track = TrackSchema(
+            name="Video Track 1",
+            type=TrackType.VIDEO,
+        )
+
+        for scene in scenes:
+            clip = ClipSchema(
+                source_video_id=source_video_id,
+                type=ClipType.VIDEO,
+                source_start=scene.start_seconds,
+                source_end=scene.end_seconds,
+                timeline_start=scene.start_seconds,
+            )
+
+            self._validate_clip_overlap(track, clip)
+            track.clips.append(clip)
+        
+        timeline = TimelineSchema(
+            project_id=project_id,
+            name=name,
+            tracks=[track],
+        )
+
+        return self.create_timeline(timeline)

@@ -1,5 +1,6 @@
 
 import pytest
+import json
 
 from uuid import uuid4
 
@@ -371,5 +372,48 @@ def test_add_scenes_with_overlapping_ranges(
             source_video_id=uuid4(),
             scenes=scenes,
         )
-        
+
     assert timeline.tracks[0].clips == []
+
+def test_create_timeline_from_scene_file(timeline_service, tmp_path):
+    project_id = uuid4()
+    source_video_id = uuid4()
+
+    scene_file = tmp_path / "scene.json"
+    scene_file.write_text(
+        json.dumps([
+            {
+                "scene_number": 1,
+                "start_seconds": 0.0,
+                "end_seconds": 5.0,
+                "duration_seconds": 5.0,
+                "keyframe_filename": "scene-001.jpg",
+            },
+            {
+                "scene_number": 2,
+                "start_seconds": 5.0,
+                "end_seconds": 10.0,
+                "duration_seconds": 5.0,
+                "keyframe_filename": "scene-002.jpg",
+            },
+        ]),
+        encoding="utf-8",
+    )
+
+    timeline = timeline_service.create_timeline_from_scene_file(
+        project_id=project_id,
+        source_video_id=source_video_id,
+        scene_file=scene_file,
+        name="Test Timeline",
+    )
+
+    assert timeline.project_id == project_id
+    assert timeline.name == "Test Timeline"
+    assert len(timeline.tracks) == 1
+    assert len(timeline.tracks[0].clips) == 2
+
+    first_clip = timeline.tracks[0].clips[0]
+    assert first_clip.source_video_id == source_video_id
+    assert first_clip.source_start == 0.0
+    assert first_clip.source_end == 5.0
+    assert first_clip.timeline_start == 0.0
