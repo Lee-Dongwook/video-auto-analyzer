@@ -19,6 +19,7 @@ dependencies = [
     "scenedetect[opencv]",
     "faster-whisper",
     "typesafe-sdk>=0.7.5",
+    "starlette>=1.7.0",
 ]
 
 [dependency-groups]
