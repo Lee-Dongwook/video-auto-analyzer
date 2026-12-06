@@ -9,6 +9,7 @@ from app.domains.timeline.schemas import (
     TrackSchema,
     TrackType,
     TimelineSchema,
+    SceneSegmentSchema,
 )
 
 from app.domains.timeline.service import TimelineService
@@ -269,3 +270,104 @@ def test_delete_timeline(
 
     with pytest.raises(ValueError, match="not found"):
         timeline_service.get_timeline(timeline.id)
+
+
+def test_add_scenes_as_clips(
+    timeline_service,
+    timeline,
+    video_track,
+):
+    timeline_service.create_timeline(timeline)
+    timeline_service.add_track(timeline.id, video_track)
+
+    source_video_id = uuid4()
+
+    scenes = [
+        SceneSegmentSchema(
+            scene_number=1,
+            start_seconds=0,
+            end_seconds=5,
+            duration_seconds=5,
+        ),
+        SceneSegmentSchema(
+            scene_number=2,
+            start_seconds=5,
+            end_seconds=10,
+            duration_seconds=5,
+        ),
+        SceneSegmentSchema(
+            scene_number=3,
+            start_seconds=10,
+            end_seconds=15,
+            duration_seconds=5,
+        ),
+    ]
+
+    result = timeline_service.add_scenes_as_clips(
+        timeline_id=timeline.id,
+        track_id=video_track.id,
+        source_video_id=source_video_id,
+        scenes=scenes,
+    )
+
+    clips = result.tracks[0].clips
+
+    assert len(clips) == 3
+    assert clips[0].source_video_id == source_video_id
+    assert clips[0].source_start == 0
+    assert clips[0].source_end == 5
+    assert clips[1].timeline_start == 5
+    assert clips[2].timeline_start == 10
+
+
+def test_add_scenes_to_audio_track(
+    timeline_service,
+    timeline,
+):
+    audio_track = TrackSchema(
+        name="Audio Track 1",
+        type=TrackType.AUDIO,
+    )
+
+    timeline_service.create_timeline(timeline)
+    timeline_service.add_track(timeline.id, audio_track)
+
+    with pytest.raises(ValueError, match="video tracks"):
+        timeline_service.add_scenes_as_clips(
+            timeline_id=timeline.id,
+            track_id=audio_track.id,
+            source_video_id=uuid4(),
+            scenes=[],
+        )
+
+
+def test_add_scenes_with_overlapping_ranges(
+    timeline_service,
+    timeline,
+    video_track,
+):
+    timeline_service.create_timeline(timeline)
+    timeline_service.add_track(timeline.id, video_track)
+
+    scenes = [
+        SceneSegmentSchema(
+            scene_number=1,
+            start_seconds=0,
+            end_seconds=6,
+            duration_seconds=6,
+        ),
+        SceneSegmentSchema(
+            scene_number=2,
+            start_seconds=5,
+            end_seconds=10,
+            duration_seconds=5,
+        ),
+    ]
+
+    with pytest.raises(ValueError, match="overlaps"):
+        timeline_service.add_scenes_as_clips(
+            timeline_id=timeline.id,
+            track_id=video_track.id,
+            source_video_id=uuid4(),
+            scenes=scenes,
+        )

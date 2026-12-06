@@ -4,6 +4,9 @@ from app.domains.timeline.schemas import (
     TimelineSchema,
     TrackSchema,
     ClipSchema,
+    ClipType,
+    TrackType,
+    SceneSegmentSchema,
 )
 
 class TimelineService:
@@ -182,5 +185,42 @@ class TimelineService:
             updated_clip if item.id == clip_id else item
             for item in track.clips
         ]
+
+        return timeline
+    
+    def add_scenes_as_clips(
+        self,
+        timeline_id: UUID,
+        track_id: UUID,
+        source_video_id: UUID,
+        scenes: list[SceneSegmentSchema],
+    ) -> TimelineSchema:
+        timeline = self.get_timeline(timeline_id)
+
+        track = next(
+            (item for item in timeline.tracks if item.id == track_id),
+            None,
+        )
+
+        if track is None:
+            raise ValueError("Track not found")
+        
+        if track.type != TrackType.VIDEO:
+            raise ValueError("Scenes can only be added to video tracks")
+        
+        for scene in scenes:
+            clip = ClipSchema(
+                source_video_id=source_video_id,
+                type=ClipType.VIDEO,
+                source_start=scene.start_seconds,
+                source_end=scene.end_seconds,
+                timeline_start=scene.start_seconds,
+            )
+
+            self.add_clip(
+                timeline_id=timeline_id,
+                track_id=track_id,
+                clip=clip,
+            )
 
         return timeline

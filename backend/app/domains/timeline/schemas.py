@@ -81,3 +81,31 @@ class TimelineSchema(BaseModel):
             ),
             default=0.0,
         )
+
+class SceneSegmentSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scene_number: int = Field(ge=1)
+
+    start_seconds: float = Field(ge=0)
+    end_seconds: float = Field(gt=0)
+
+    duration_seconds: float = Field(gt=0)
+
+    keyframe_filename: str | None = None
+
+    @model_validator(mode="after")
+    def validate_duration(self):
+        if self.end_seconds <= self.start_seconds:
+            raise ValueError(
+                "end_seconds must be grater than start_seconds"
+            )
+        
+        actual_duration = self.end_seconds - self.start_seconds
+
+        if abs(actual_duration - self.duration_seconds) > 0.01:
+            raise ValueError(
+                "duration_seconds does not match scene time range"
+            )
+        
+        return self
