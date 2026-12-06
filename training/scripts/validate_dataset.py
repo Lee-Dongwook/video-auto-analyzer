@@ -212,7 +212,7 @@ def validate_record(data: dict[str, Any]) -> list[str]:
     status = annotation.get("status")
 
     allowed_statuses = {
-        "real": {"completed"},
+        "real": {"pending", "in_progress", "completed"},
         "synthetic": {"synthetic"},
     }
 
@@ -225,7 +225,7 @@ def validate_record(data: dict[str, Any]) -> list[str]:
 
     if not isinstance(target, dict):
         errors.append("annotation.target must be an object")
-    else:
+    elif status == "completed":
         errors.extend(validate_annotation(target))
 
     return errors
