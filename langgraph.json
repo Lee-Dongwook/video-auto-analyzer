@@ -1,7 +1,8 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "video_workflow": "./backend/app/core/graph/studio.py:graph"
+    "video_workflow": "./backend/app/core/graph/studio.py:graph",
+    "chat": "./backend/app/domains/chat/studio.py:graph"
   },
   "env": ".env"
 }
