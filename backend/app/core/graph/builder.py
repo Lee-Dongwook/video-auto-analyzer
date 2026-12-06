@@ -6,6 +6,9 @@ from app.core.agents.registry import create_agent_registry
 from app.core.state import AgentName, GraphState
 from app.core.supervisor import Supervisor
 from app.core.graph.nodes.chat_input import chat_input_node
+from app.core.graph.nodes.chat_response import (
+    create_chat_response_node,
+)
 
 
 def route_after_supervisor(state: GraphState) -> str:
@@ -43,6 +46,10 @@ def build_graph(
     graph = StateGraph(GraphState)
 
     graph.add_node("chat_input", chat_input_node)
+    graph.add_node(
+    "chat_response",
+    create_chat_response_node(),
+)
     graph.add_node("supervisor", supervisor.analyze_request_node)
 
     for agent_name, agent_node in agent_registry.items():
@@ -71,6 +78,7 @@ def build_graph(
     for agent_name in agent_registry:
         graph.add_edge(agent_name, "supervisor")
 
-    graph.add_edge("finalize", END)
+    graph.add_edge("finalize", "chat_response")
+    graph.add_edge("chat_response", END)
 
     return graph.compile(checkpointer=checkpointer)
