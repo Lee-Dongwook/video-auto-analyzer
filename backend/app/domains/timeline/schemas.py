@@ -109,3 +109,11 @@ class SceneSegmentSchema(BaseModel):
             )
         
         return self
+
+class MoveClipRequest(BaseModel):
+    timeline_start: float = Field(ge=0)
+
+class CreateTimelineFromScenesRequest(BaseModel):
+    project_id: UUID
+    source_video_id: UUID
+    name: str = Field(default="Untitled Timeline")
