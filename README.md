@@ -986,12 +986,18 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 
 ### Phase 4. Editing & Timeline
 
-- [ ] Timeline Domain 설계
-- [ ] 비파괴 편집 명세
+- [x] Timeline Domain 설계
+- [x] 비파괴 편집 명세
 - [ ] Scene Selection
 - [ ] Clip Ordering
 - [ ] Audio / Video Synchronization
-- [ ] Timeline Validation
+- [x] Timeline Validation
+- [x] Timeline CRUD API
+- [x] Track 생성 및 관리
+- [x] Clip 추가 및 삭제
+- [x] Clip 이동 및 겹침 검증
+- [x] Scene Manifest 기반 Timeline 생성
+- [ ] Timeline 영속성 및 DB 저장
 - [ ] AI 기반 편집 계획 생성
 
 ### Phase 5. Rendering & Export
