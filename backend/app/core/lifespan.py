@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -12,6 +13,9 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     logger.info("Application startup")
 
+    checkpoint_path = Path(settings.checkpoint_db_path)
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    
     async with AsyncSqliteSaver.from_conn_string(
         settings.checkpoint_db_path
     ) as checkpointer:

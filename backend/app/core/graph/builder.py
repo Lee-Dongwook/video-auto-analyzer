@@ -35,6 +35,7 @@ def finalize_execution(state: GraphState) -> dict:
 def build_graph(
     supervisor: Supervisor | None = None,
     agent_registry: dict[AgentName, Any] | None = None,
+    checkpointer: Any | None = None,
 ):
     supervisor = supervisor or Supervisor()
 
@@ -76,4 +77,4 @@ def build_graph(
 
     graph.add_edge("finalize", END)
 
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)
