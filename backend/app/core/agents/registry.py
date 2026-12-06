@@ -26,10 +26,29 @@ def create_agent_node(agent: BaseAgent):
         ]
         agent_results = list(state.get("agent_results", []))
 
+        current_step = next(
+            (
+               step for step in execution_plan
+               if step["agent"] == agent.name
+               and step["status"] == "pending" 
+            ),
+            None,
+        )
+
+        if current_step is None:
+            raise RuntimeError(
+                f"No pending execution step for agent: {agent.name}"
+            )
+
+        dependencies = current_step["depends_on"]
+
         input_refs = [
             ref
             for result in agent_results
-            if result["status"] == "completed"
+            if (
+                result["status"] == "completed"
+                and result["agent"] in dependencies
+            )
             for ref in result["output_refs"]
         ]
 
@@ -87,10 +106,8 @@ def create_agent_node(agent: BaseAgent):
                 and step["status"] == "pending"
             ):
                 step["status"] = status
-                if status == "completed":
-                    step["status"] = status
-                    step["input_refs"] = input_refs
-                    step["output_refs"] = output_refs
+                step["input_refs"] = input_refs
+                step["output_refs"] = output_refs
                 break
 
         result = AgentExecutionResult(

@@ -48,6 +48,21 @@ Rules:
   set requires_approval to true.
 - Never assume that a video has already been analyzed unless
   analysis results are provided.
+
+Dependency rules:
+
+- Every execution step must define its dependencies.
+- video_editing must depend on video_analysis when video_analysis
+  is included in the execution plan.
+- content must depend on video_analysis when it requires
+  source video analysis results.
+- content must depend on video_editing when it requires
+  the generated editing plan or timeline.
+- publishing must depend on content when content is included.
+- Never include dependencies that are not present in the execution plan.
+- Avoid circular dependencies.
+- If an agent has no prerequisites, use an empty depends_on list.
+- Do not include agents that are unnecessary for the user's request.
 """
 
 class OllamaDecisionProvider(DecisionProvider):

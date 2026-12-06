@@ -22,6 +22,10 @@ Intent = Literal[
 class ExecutionStepSchema(BaseModel):
     agent: AgentName
     action: str = Field(description="The action the agent should perform")
+    depends_on: list[AgentName] = Field(
+        default_factory=list,
+        description="Agents that must complete before this agent executes",
+    )
 
 class SupervisorDecision(BaseModel):
     intent: Intent = Field(

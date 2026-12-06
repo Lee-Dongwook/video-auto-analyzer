@@ -3,7 +3,6 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from app.core.agents.registry import create_agent_registry
-from app.core.graph.router import route_to_next_agent
 from app.core.state import AgentName, GraphState
 from app.core.supervisor import Supervisor
 
@@ -12,25 +11,23 @@ def route_after_supervisor(state: GraphState) -> str:
     if state.get("task_status") in {
         "waiting_for_input",
         "waiting_for_approval",
+        "failed",
+        "completed",
     }:
-        return "end"
-
-    return route_to_next_agent(state) or "finish"
-
-
-def route_after_agent(state: GraphState) -> str:
-    if state.get("task_status") == "failed":
         return "finish"
 
-    return route_to_next_agent(state) or "finish"
-
+    next_agent = state.get("next_agent")
+    return next_agent or "finish"
 
 def finalize_execution(state: GraphState) -> dict:
-    if state.get("task_status") == "failed":
+    if state.get("task_status") in {
+        "failed",
+        "waiting_for_input",
+        "waiting_for_approval",
+    }:
         return {}
 
     return {"task_status": "completed"}
-
 
 def build_graph(
     supervisor: Supervisor | None = None,
@@ -69,11 +66,7 @@ def build_graph(
     )
 
     for agent_name in agent_registry:
-        graph.add_conditional_edges(
-            agent_name,
-            route_after_agent,
-            destinations,
-        )
+        graph.add_edge(agent_name, "supervisor")
 
     graph.add_edge("finalize", END)
 

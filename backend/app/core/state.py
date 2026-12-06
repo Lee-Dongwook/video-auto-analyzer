@@ -28,6 +28,7 @@ class ExecutionStep(TypedDict):
     agent: AgentName
     action: str
     status: AgentStatus
+    depends_on: list[AgentName]
     input_refs: list[str]
     output_refs: list[str]
 
@@ -63,3 +64,6 @@ class GraphState(TypedDict, total=False):
 
     agent_results: list[dict[str, Any]]
     input_refs: list[str]
+
+    completed_agents: list[AgentName]
+    failed_agents: list[AgentName]

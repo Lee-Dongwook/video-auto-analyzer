@@ -4,7 +4,11 @@ from app.core.decision import (
     DecisionProvider,
     OllamaDecisionProvider,
 )
+from app.core.graph.dependencies import (
+    validate_execution_plan,
+)
 
+from app.core.graph.router import route_to_next_agent
 from app.core.state import GraphState
 
 class Supervisor:
@@ -19,7 +23,7 @@ class Supervisor:
     async def analyze_request_node(
         self,
         state: GraphState,
-    ) -> dict:
+    ) -> dict[str, Any]:
         decision = await self.decision_provider.analyze(
             user_request=state.get("user_request", ""),
             source_video_ids=state.get("source_video_ids", []),
@@ -27,25 +31,103 @@ class Supervisor:
             analysis_results=state.get("analysis_results", {}),
         )
 
+        execution_plan = [
+            {
+                "agent": step.agent,
+                "action": step.action,
+                "status": "pending",
+                "depends_on": step.depends_on,
+                "input_refs": [],
+                "output_refs": [],
+            }
+            for step in decision.execution_plan
+        ]
+        validate_execution_plan(execution_plan)
+
+        if decision.clarification_needed:
+            return {
+                "intent": decision.intent,
+                "requirements": decision.requirements,
+                "execution_plan": execution_plan,
+                "requires_approval": False,
+                "task_status": "waiting_for_input",
+                "clarification_needed": True,
+                "clarification_question": (
+                    decision.clarification_question
+                ),
+                "next_agent": None,
+            }
+        
+        if decision.requires_approval:
+            return {
+                "intent": decision.intent,
+                "requirements": decision.requirements,
+                "execution_plan": execution_plan,
+                "requires_approval": True,
+                "task_status": "waiting_for_approval",
+                "clarification_needed": False,
+                "clarification_question": None,
+                "next_agent": None,
+            }
+        
+        next_agent = route_to_next_agent(
+            {"execution_plan": execution_plan}
+        )
+
         return {
             "intent": decision.intent,
             "requirements": decision.requirements,
-            "execution_plan": [
-                {
-                    "agent": step.agent,
-                    "action": step.action,
-                    "status": "pending",
-                    "input_refs": [],
-                    "output_refs": [],
-                }
-                for step in decision.execution_plan
-            ],
-            "requires_approval": decision.requires_approval,
+            "execution_plan": execution_plan,
+            "requires_approval": False,
             "task_status": (
-                "waiting_for_approval"
-                if decision.clarification_needed
-                else "planning"
+                "running" if next_agent else "completed"
             ),
             "clarification_needed": decision.clarification_needed,
             "clarification_question": decision.clarification_question,
+            "next_agent": next_agent,
         }
+    
+    async def evaluate_execution_node(
+        self,
+        state: GraphState,
+    ) -> dict[str, Any]:
+        execution_plan = state.get("execution_plan", [])
+
+        try:
+            next_agent = route_to_next_agent(state)
+        
+        except Exception as exc:
+            return {
+                "task_status": "failed",
+                "next_agent": None,
+                "errors": [
+                    *state.get("errors", []),
+                    {
+                        "stage": "supervisor_evaluation",
+                        "error_type": type(exc).__name__,
+                        "message": str(exc),
+                    },
+                ],
+            }
+
+        if next_agent is None:
+            return {
+                "task_status": "completed",
+                "next_agent": None,
+            }
+
+        return {
+            "task_status": "running",
+            "next_agent": next_agent,
+        }
+    
+
+    async def run_node(
+        self,
+        state: GraphState,
+    ) -> dict[str, Any]:
+        if not state.get("execution_plan"):
+            return await self.analyze_request_node(state)
+        
+        return await self.evaluate_execution_node(state)
+
