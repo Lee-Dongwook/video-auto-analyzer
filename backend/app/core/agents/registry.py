@@ -68,8 +68,8 @@ def create_agent_node(agent: BaseAgent):
         )
 
         try:
-            output_refs = await agent.execute_with_retry(
-                opeartion=lambda: agent.execute(agent_state),
+            output_refs = await execute_with_retry(
+                operation=lambda: agent.execute(agent_state),
                 agent_name=agent.name,
             )
             status = "completed"
