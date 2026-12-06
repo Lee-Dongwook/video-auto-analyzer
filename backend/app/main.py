@@ -3,9 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.logging import setup_logging
 from app.core.middleware.request_id import RequestIDMiddleware
 from app.core.middleware.request_logging import RequestLoggingMiddleware
 from app.core.exception_handlers import register_exception_handlers
+
+setup_logging()
 
 app = FastAPI(
     title=settings.app_name,
