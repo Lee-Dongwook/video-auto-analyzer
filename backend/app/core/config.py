@@ -37,6 +37,7 @@ class Settings(BaseSettings):
         "mov",
         "webm",
     ]
+    checkpoint_db_path: str = "storage/checkpoints.sqlite"
 
 @lru_cache
 def get_settings() -> Settings:
