@@ -65,6 +65,27 @@ class AgentExecutionResult(BaseModel):
         description="Error message when execution fails",
     )
 
+    error_type: str | None = Field(
+        default=None,
+        description="Exception class name when execution fails",
+    )
+
+    started_at: datetime | None = Field(
+        default=None,
+        description="Agent execution start time",
+    )
+
+    completed_at: datetime | None = Field(
+        default=None,
+        description="Agent execution completion time",
+    )
+
+    duration_ms: float | None = Field(
+        default=None,
+        ge=0,
+        description="Agent execution duration in milliseconds",
+    )
+
 class ErrorResponse(BaseModel):
     code: str
     message: str

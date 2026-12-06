@@ -1,11 +1,15 @@
+import logging
 
 from typing import Any
+from datetime import datetime, timezone
+from time import perf_counter
 
 from app.core.agents.base import BaseAgent
 from app.core.schemas import AgentExecutionResult
 from app.core.state import AgentName, GraphState
 from app.core.agents.video_analysis import VideoAnalysisAgent
 
+logger = logging.getLogger(__name__)
 
 class PlaceholderAgent(BaseAgent):
     """Temporary agent implementation."""
@@ -35,15 +39,47 @@ def create_agent_node(agent: BaseAgent):
             "input_refs": input_refs,
         }
 
+        started_at = datetime.now(timezone.utc)
+        start_time = perf_counter()
+
+        logger.info(
+            "Agent execution started | agent=%s",
+            agent.name,
+        )
+
         try:
             output_refs = await agent.execute(agent_state)
             status = "completed"
             error = None
+            error_type = None
+
+            logger.info(
+                "Agent execution completed | agent=%s output_count=%d",
+                agent.name,
+                len(output_refs),
+            )
 
         except Exception as exc:
             output_refs = []
             status = "failed"
             error = str(exc)
+            error_type = type(exc).__name__
+
+            logger.exception(
+                "Agent execution failed | agent=%s error_type=%s",
+                agent.name,
+                error_type,
+            )
+        
+        completed_at = datetime.now(timezone.utc)
+        duration_ms = (perf_counter() - start_time) * 1000
+
+        logger.info(
+            "Agent execution finished | agent=%s status=%s duration_ms=%.2f",
+            agent.name,
+            status,
+            duration_ms,
+        )
 
         for step in execution_plan:
             if (
@@ -52,6 +88,7 @@ def create_agent_node(agent: BaseAgent):
             ):
                 step["status"] = status
                 if status == "completed":
+                    step["status"] = status
                     step["input_refs"] = input_refs
                     step["output_refs"] = output_refs
                 break
@@ -61,6 +98,10 @@ def create_agent_node(agent: BaseAgent):
             status=status,
             output_refs=output_refs,
             error=error,
+            error_type=error_type,
+            started_at=started_at,
+            completed_at=completed_at,
+            duration_ms=duration_ms,
         )
 
         agent_results.append(result.model_dump())
