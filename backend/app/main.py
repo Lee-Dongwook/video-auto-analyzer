@@ -7,7 +7,9 @@ from app.core.config import settings
 from app.core.logging import setup_logging
 from app.core.middleware.request_id import RequestIDMiddleware
 from app.core.middleware.request_logging import RequestLoggingMiddleware
+from app.core.middleware.security import SecurityHeadersMiddleware
 from app.core.exception_handlers import register_exception_handlers
+
 
 setup_logging()
 
@@ -30,6 +32,7 @@ app.add_middleware(
 )
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(
     api_router,
