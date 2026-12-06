@@ -2,6 +2,8 @@
 from typing import Any
 from uuid import uuid4
 
+from langgraph.types import Command
+
 from app.core.state import GraphState
 
 class GraphRunner:
@@ -39,3 +41,15 @@ class GraphRunner:
     async def has_checkpoint(self, thread_id: str) -> bool:
         state = await self.get_state(thread_id)
         return state.values != {}
+    
+    async def resume(self, thread_id: str, resume_value: Any) -> GraphState:
+        config = {
+            "configurable": {
+                "thread_id": thread_id,
+            }
+        }
+
+        return await self.graph.ainvoke(
+            Command(resume=resume_value),
+            config=config,
+        )
