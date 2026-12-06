@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
+from app.core.lifespan import lifespan
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.core.middleware.request_id import RequestIDMiddleware
@@ -15,6 +16,7 @@ app = FastAPI(
     debug=settings.debug,
     description="AI-powered video analysis and content generation",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 register_exception_handlers(app)
