@@ -15,6 +15,7 @@ from fastapi import HTTPException, UploadFile
 from app.core.config import settings
 from app.core.runtime.resource_manager import resource_manager
 from app.core.runtime.analysis_cache import AnalysisCache
+from app.core.security.file_validator import FileValidator
 from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
 from app.domains.video.visual_analyzer import VisualAnalyzer
 from app.domains.video.schemas import (
@@ -75,6 +76,10 @@ class VideoService:
     def __init__(self) -> None:
         self.analysis_cache = AnalysisCache(
             cache_dir=ANALYSIS_DIR / "cache",
+        )
+        self.video_validator = FileValidator(
+            allowed_extensions=set(settings.allowed_video_extensions),
+            max_file_size=settings.max_video_size,
         )
 
     def _validate_video_id(self, video_id: str) -> None:
@@ -153,11 +158,7 @@ class VideoService:
     async def upload_video(self, file: UploadFile) -> dict:
         extension = Path(file.filename or "").suffix.lower()
 
-        if extension not in ALLOWED_EXTENSIONS:
-            raise HTTPException(
-                status_code=400,
-                detail="Unsupported video format."
-            )
+        await self.video_validator.validate(file)
         
         STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 

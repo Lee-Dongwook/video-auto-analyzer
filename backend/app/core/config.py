@@ -25,10 +25,17 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
-    
+
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+    ]
+
+    max_video_size: int = 500 * 1024 * 1024
+    allowed_video_extensions: list[str] = [
+        "mp4",
+        "mov",
+        "webm",
     ]
 
 @lru_cache
