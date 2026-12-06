@@ -1,8 +1,14 @@
+from pathlib import Path
 from uuid import UUID
 
 from app.core.agents.base import BaseAgent
 from app.core.state import GraphState
 from app.domains.timeline.service import TimelineService
+
+STORAGE_DIR = (
+    Path(__file__).resolve().parents[3]
+    / "storage"
+)
 
 class VideoEditingAgent(BaseAgent):
     def __init__(
@@ -15,6 +21,7 @@ class VideoEditingAgent(BaseAgent):
     async def execute(self, state: GraphState) -> list[str]:
         project_id = state.get("project_id")
         source_video_ids = state.get("source_video_ids", [])
+        input_refs = state.get("input_refs", [])
 
         if not project_id:
             raise ValueError(
@@ -26,8 +33,37 @@ class VideoEditingAgent(BaseAgent):
                 "Video Editing Agent requires at least one source video."
             )
         
-        # Scene manifest resolution will be connected here.
-        # TimelineService handles actual timeline generation.
+        scene_refs = {
+            ref.split(":")[1]
+            for ref in input_refs
+            if ref.startswith("analysis:")
+            and ref.endswith(":scenes")
+        }
 
-        return []
+        output_refs: list[str] = []
+
+        for video_id in source_video_ids:
+            if video_id not in scene_refs:
+                raise ValueError(
+                    f"Scene analysis reference not found: {video_id}"
+                )
+            
+            scene_file = (
+                STORAGE_DIR
+                / "keyframes"
+                / video_id
+                / "scene.json"
+            )
+
+            timeline = self.timeline_service.create_timeline_from_scene_file(
+                project_id=UUID(project_id),
+                source_video_id=UUID(video_id),
+                scene_file=scene_file,
+            )
+
+            output_refs.append(
+                f"timeline:{timeline.id}"
+            )
+
+        return output_refs
 

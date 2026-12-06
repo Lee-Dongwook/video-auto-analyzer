@@ -8,6 +8,7 @@ from app.core.agents.base import BaseAgent
 from app.core.schemas import AgentExecutionResult
 from app.core.state import AgentName, GraphState
 from app.core.agents.video_analysis import VideoAnalysisAgent
+from app.core.agents.video_editing import VideoEditingAgent
 from app.core.agents.retry import execute_with_retry
 
 logger = logging.getLogger(__name__)
@@ -143,7 +144,7 @@ def create_agent_node(agent: BaseAgent):
 def create_agent_registry() -> dict[AgentName, Any]:
     agents: list[BaseAgent] = [
         VideoAnalysisAgent(),
-        PlaceholderAgent("video_editing"),
+        VideoEditingAgent(),
         PlaceholderAgent("content"),
         PlaceholderAgent("publishing"),
     ]
