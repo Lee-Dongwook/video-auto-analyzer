@@ -28,7 +28,7 @@ from app.domains.video.audio_transcriber import AudioTranscriber
 from app.domains.video.intelligence_analyzer import (
     VideoIntelligenceAnalyzer,
 )
-from app.domains.video.context_builder import VideoContextBuilder
+from app.domains.video.context.builder import UnifiedContextBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -535,49 +535,26 @@ class VideoService:
     
     def analyze_video_intelligence(self, video_id: str, metadata: dict | None = None,) -> dict:
         video_path = self._get_video_path(video_id)
-        analysis_dir = ANALYSIS_DIR / video_id
-
-        visual_path = analysis_dir / "visual_analysis.json"
-        audio_path = analysis_dir / "transcription.json"
         
-        if not visual_path.exists():
-            raise HTTPException(
-                status_code=404,
-                detail="Visual analysis not found.",
-            )
+        context = UnifiedContextBuilder(
+            analysis_dir=ANALYSIS_DIR,
+        ).build(video_id)
 
-        with visual_path.open(encoding="utf-8") as file:
-            visual_data = json.load(file)
-        
-        audio_data = {}
+        context_data = context.model_dump()
 
-        if audio_path.exists():
-            with audio_path.open(encoding="utf-8") as file:
-                audio_data = json.load(file)
-
-        input_hash = hashlib.sha256()
-
-        input_hash.update(
+        input_hash = hashlib.sha256(
             json.dumps(
-                visual_data,
+                context_data,
                 sort_keys=True,
                 ensure_ascii=False,
             ).encode("utf-8")
-        )
-
-        input_hash.update(
-            json.dumps(
-                audio_data,
-                sort_keys=True,
-                ensure_ascii=False,
-            ).encode("utf-8")
-        )
+        ).hexdigest()
 
         cache_version = hashlib.sha256(
             json.dumps(
                 {
                     "model": settings.llm_model,
-                    "input_hash": input_hash.hexdigest(),
+                    "input_hash": input_hash,
                 },
                 sort_keys=True,
             ).encode("utf-8")
@@ -598,19 +575,9 @@ class VideoService:
                 cached_result,
             )
             return cached_result
-        
-        if metadata is None:
-            metadata = self.get_video_metadata(video_id)
-
-        context = VideoContextBuilder().build(
-            video_id=video_id,
-            duration_seconds=metadata["duration_seconds"],
-            visual_data=visual_data,
-            audio_data=audio_data,
-        )
 
         analyzer = VideoIntelligenceAnalyzer()
-        result = analyzer.analyze(context)
+        result = analyzer.analyze(context_data)
 
         self.analysis_cache.set(
             cache_key,
