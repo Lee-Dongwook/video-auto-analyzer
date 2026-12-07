@@ -7,6 +7,7 @@ from app.core.graph.nodes.chat_response import (
 )
 from app.core.state import AgentName, GraphState
 from app.core.supervisor import Supervisor
+from app.domains.chat.providers.base import ChatProvider
 from langgraph.graph import END, START, StateGraph
 
 
@@ -36,6 +37,7 @@ def build_graph(
     supervisor: Supervisor | None = None,
     agent_registry: dict[AgentName, Any] | None = None,
     checkpointer: Any | None = None,
+    chat_provider: ChatProvider | None = None,
 ):
     supervisor = supervisor or Supervisor()
 
@@ -45,11 +47,10 @@ def build_graph(
     graph = StateGraph(GraphState)
 
     graph.add_node("chat_input", chat_input_node)
-    graph.add_node(
-    "chat_response",
-    create_chat_response_node(),
-)
+    graph.add_node("chat_response", create_chat_response_node(chat_provider))
     graph.add_node("supervisor", supervisor.analyze_request_node)
+    # Re-entering "supervisor" would re-plan and reset every step to pending.
+    graph.add_node("evaluate", supervisor.evaluate_execution_node)
 
     for agent_name, agent_node in agent_registry.items():
         graph.add_node(agent_name, agent_node)
@@ -65,17 +66,11 @@ def build_graph(
     }
     destinations["finish"] = "finalize"
 
-    graph.add_conditional_edges(
-        "supervisor",
-        route_after_supervisor,
-        {
-            **destinations,
-            "end": END,
-        },
-    )
+    for node in ("supervisor", "evaluate"):
+        graph.add_conditional_edges(node, route_after_supervisor, destinations)
 
     for agent_name in agent_registry:
-        graph.add_edge(agent_name, "supervisor")
+        graph.add_edge(agent_name, "evaluate")
 
     graph.add_edge("finalize", "chat_response")
     graph.add_edge("chat_response", END)

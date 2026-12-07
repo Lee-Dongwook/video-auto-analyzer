@@ -12,8 +12,6 @@ import {
   clone,
   createMockId,
   delay,
-  MOCK_PROJECT_ID,
-  MOCK_VIDEO_ID,
   MOCK_TIMELINE_ID,
 } from "../utils";
 

@@ -26,6 +26,11 @@ class FakeEditingAgent(BaseAgent):
 
         return ["timeline-001"]
 
+class FakeChatProvider:
+    async def generate_response(self, **kwargs) -> str:
+        return "done"
+
+
 class FakeDecisionProvider:
     async def analyze(self, **kwargs):
         return SupervisorDecision(
@@ -55,6 +60,7 @@ class FakeTwoStepDecisionProvider:
                 {
                     "agent": "video_editing",
                     "action": "Create editing timeline",
+                    "depends_on": ["video_analysis"],
                 },
             ],
             requires_approval=False,
@@ -69,7 +75,7 @@ async def test_graph_executes_supervisor():
         decision_provider=FakeDecisionProvider()
     )
 
-    graph = build_graph(supervisor)
+    graph = build_graph(supervisor, chat_provider=FakeChatProvider())
 
     result = await graph.ainvoke(
         {
@@ -97,6 +103,7 @@ async def test_graph_executes_agents_in_order():
 
     graph = build_graph(
         supervisor=supervisor,
+        chat_provider=FakeChatProvider(),
         agent_registry={
             "video_analysis": create_agent_node(agent)
         },
@@ -137,6 +144,7 @@ async def test_graph_executes_injected_agent():
 
     graph = build_graph(
         supervisor=supervisor,
+        chat_provider=FakeChatProvider(),
         agent_registry={
             "video_analysis": create_agent_node(agent)
         },
@@ -163,6 +171,7 @@ async def test_graph_handles_agent_failure():
 
     graph = build_graph(
         supervisor=supervisor,
+        chat_provider=FakeChatProvider(),
         agent_registry={
             "video_analysis": create_agent_node(agent)
         },
@@ -196,6 +205,7 @@ async def test_graph_passes_agent_outputs_to_next_agent():
 
     graph = build_graph(
         supervisor=supervisor,
+        chat_provider=FakeChatProvider(),
         agent_registry=agent_registry,
     )
 

@@ -91,8 +91,6 @@ class Supervisor:
         self,
         state: GraphState,
     ) -> dict[str, Any]:
-        execution_plan = state.get("execution_plan", [])
-
         try:
             next_agent = route_to_next_agent(state)
         

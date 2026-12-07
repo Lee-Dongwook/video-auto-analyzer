@@ -1,6 +1,8 @@
+import pytest
 from app.infrastructure.llm.factory import get_chat_model
 
 
+@pytest.mark.integration
 def test_ollama_connection():
     model = get_chat_model()
 

@@ -8,7 +8,7 @@ from app.core.agents.retry import execute_with_retry
 from app.core.agents.video_analysis import VideoAnalysisAgent
 from app.core.agents.video_editing import VideoEditingAgent
 from app.core.schemas import AgentExecutionResult
-from app.core.state import AgentName, GraphState
+from app.core.state import GraphState
 from app.core.tools.context import ToolContext
 from app.core.tools.permissions import AGENT_TOOL_PERMISSIONS
 from app.core.tools.registry import ToolRegistry
@@ -50,7 +50,7 @@ def create_agent_node(agent: BaseAgent):
                 f"No pending execution step for agent: {agent.name}"
             )
 
-        dependencies = current_step["depends_on"]
+        dependencies = current_step.get("depends_on", [])
 
         input_refs = [
             ref
@@ -170,14 +170,14 @@ def create_agent_registry(
     analysis_context = ToolContext(
         registry=tool_registry,
         allowed_tools=AGENT_TOOL_PERMISSIONS.get(
-            AgentName.VIDEO_ANALYSIS, []
+            "video_analysis", []
         ),
     )
 
     editing_context = ToolContext(
         registry=tool_registry,
         allowed_tools=AGENT_TOOL_PERMISSIONS.get(
-            AgentName.VIDEO_EDITING, []
+            "video_editing", []
         ),
     )
 
@@ -189,10 +189,10 @@ def create_agent_registry(
             tool_context=editing_context
         ),
         PlaceholderAgent(
-            name=AgentName.CONTENT,
+            name="content",
         ),
         PlaceholderAgent(
-            name=AgentName.PUBLISHING,
+            name="publishing",
         ),
     ]
 

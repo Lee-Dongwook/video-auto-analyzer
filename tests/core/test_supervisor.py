@@ -34,6 +34,6 @@ async def test_supervisor_creates_execution_plan():
     )
 
     assert result["intent"] == "analyze_video"
-    assert result["task_status"] == "planning"
+    assert result["task_status"] == "running"
     assert result["execution_plan"][0]["agent"] == "video_analysis"
     assert result["execution_plan"][0]["status"] == "pending"

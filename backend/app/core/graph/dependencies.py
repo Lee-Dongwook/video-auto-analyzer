@@ -18,7 +18,7 @@ def validate_execution_plan(
 
     for step in execution_plan:
         agent = step["agent"]
-        dependencies = step["depends_on"]
+        dependencies = step.get("depends_on", [])
 
         if agent in dependencies:
             raise ValueError(
@@ -35,7 +35,7 @@ def validate_execution_plan(
     visiting: set[AgentName] = set()
 
     dependency_map = {
-        step["agent"]: step["depends_on"]
+        step["agent"]: step.get("depends_on", [])
         for step in execution_plan
     }
 
@@ -77,7 +77,7 @@ def resolve_next_agent(
         if step["status"] != "pending":
             continue
         
-        dependencies = step["depends_on"]
+        dependencies = step.get("depends_on", [])
         
         if any(
             status_map[dependency] == "failed"

@@ -6,6 +6,9 @@ def chat_input_node(state: GraphState) -> dict[str, str]:
     messages = state.get("messages", [])
     
     if not messages:
+        # API/script callers pass user_request directly instead of chat messages.
+        if state.get("user_request"):
+            return {}
         raise ValueError("Chat Input requires at least one user message.")
 
     last_message = messages[-1]

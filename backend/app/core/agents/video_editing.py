@@ -3,9 +3,8 @@ from uuid import UUID
 
 from app.core.agents.base import BaseAgent
 from app.core.state import GraphState
+from app.core.tools import ToolContext
 from app.domains.timeline.service import TimelineService
-
-from backend.app.core.tools import ToolContext
 
 STORAGE_DIR = (
     Path(__file__).resolve().parents[3]
