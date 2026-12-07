@@ -57,3 +57,14 @@ class VideoAnalysisAgent(BaseAgent):
             raise RuntimeError(result.error)
 
         return result.data
+    
+    async def get_video_visual_analysis(self, video_id: str) -> dict:
+        result = await self.execute_tool(
+            "get_video_visual_analysis",
+            {"video_id": video_id},
+        )
+
+        if not result.success:
+            raise RuntimeError(result.error)
+
+        return result.data
