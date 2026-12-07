@@ -13,7 +13,7 @@ from app.core.agents.retry import execute_with_retry
 from app.core.tools.context import ToolContext
 from app.core.tools.registry import ToolRegistry
 from app.core.tools.permissions import AGENT_TOOL_PERMISSIONS
-from app.domains.video.tools import GetVideoMetadataTool
+from app.domains.video.tools import GetVideoMetadataTool, GetVideoScenesTool
 
 
 logger = logging.getLogger(__name__)
@@ -152,10 +152,11 @@ def create_agent_registry(
     if tool_registry is None:
         tool_registry = ToolRegistry()
     
-    if len(tool_registry) == 0:
-        tool_registry.register(
-            GetVideoMetadataTool()
-        )
+    if "get_video_metadata" not in tool_registry:
+        tool_registry.register(GetVideoMetadataTool())
+
+    if "get_video_scenes" not in tool_registry:
+        tool_registry.register(GetVideoScenesTool())
     
     analysis_context = ToolContext(
         registry=tool_registry,
