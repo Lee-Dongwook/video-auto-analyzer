@@ -745,10 +745,7 @@ class VideoService:
         if metadata["has_audio"]:
             try:
                 async with resource_manager.ai_slot():
-                    await asyncio.to_thread(
-                        self.analyze_video_audio,
-                        video_id,
-                    )
+                   await self.analyze_video_audio(video_id)
             except Exception as exc:
                 self._save_analysis_error(
                     video_id=video_id,

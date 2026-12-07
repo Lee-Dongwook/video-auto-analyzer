@@ -46,9 +46,9 @@ class VideoContextBuilder:
                 "start_seconds": scene_start,
                 "end_seconds": scene_end,
                 "visual_description": analysis["description"],
-                "objects": analysis["objects"],
-                "actions": analysis["actions"],
-                "mood": analysis["mood"],
+                "objects": analysis.get("objects", []),
+                "actions": analysis.get("actions", []),
+                "mood": analysis.get("mood", []),
                 "transcript": " ".join(matched_segments),
             })
 
