@@ -98,3 +98,30 @@ async def test_get_video_visual_analysis():
         "get_video_visual_analysis",
         {"video_id": "test-id"},
     )
+
+@pytest.mark.asyncio
+async def test_get_video_audio_analysis():
+    expected = {
+        "video_id": "test-id",
+        "segments": [],
+        "text": "Test transcription",
+    }
+
+    tool_context = AsyncMock(spec=ToolContext)
+    tool_context.execute.return_value = ToolResult(
+        success=True,
+        data=expected,
+    )
+
+    agent = VideoAnalysisAgent(
+        video_service=MagicMock(),
+        tool_context=tool_context,
+    )
+
+    result = await agent.get_video_audio_analysis("test-id")
+
+    assert result == expected
+    tool_context.execute.assert_awaited_once_with(
+        "get_video_audio_analysis",
+        {"video_id": "test-id"},
+    )
