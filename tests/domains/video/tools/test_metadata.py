@@ -1,7 +1,6 @@
-import pytest
-
 from unittest.mock import MagicMock
 
+import pytest
 from app.domains.video.tools.metadata import (
     GetVideoMetadataTool,
 )

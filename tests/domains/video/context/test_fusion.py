@@ -1,6 +1,5 @@
 
 import pytest
-
 from app.domains.video.context.fusion import TemporalFusionEngine
 
 

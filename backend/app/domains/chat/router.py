@@ -1,11 +1,9 @@
-from fastapi import APIRouter, Depends
-
 from app.domains.chat.schemas import (
     ChatMessageRequest,
     ChatMessageResponse,
 )
 from app.domains.chat.service import ChatService
-
+from fastapi import APIRouter, Depends
 
 router = APIRouter(
     prefix="/chat",

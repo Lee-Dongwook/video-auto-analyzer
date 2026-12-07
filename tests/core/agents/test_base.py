@@ -2,9 +2,7 @@
 from unittest.mock import AsyncMock
 
 import pytest
-
 from app.core.agents.base import BaseAgent
-from app.core.state import AgentName
 from app.core.tools.base import ToolResult
 from app.core.tools.context import ToolContext
 

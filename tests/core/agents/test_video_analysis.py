@@ -2,7 +2,6 @@
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from app.core.agents.video_analysis import VideoAnalysisAgent
 from app.core.tools.base import ToolResult
 from app.core.tools.context import ToolContext

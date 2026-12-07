@@ -4,7 +4,6 @@ from unittest.mock import MagicMock
 from app.domains.video.intelligence_analyzer import (
     VideoIntelligenceAnalyzer,
 )
-
 from app.domains.video.schemas import (
     KeyEvent,
     VideoIntelligenceResponse,

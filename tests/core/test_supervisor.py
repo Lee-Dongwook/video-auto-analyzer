@@ -1,5 +1,4 @@
 import pytest
-
 from app.core.schemas import SupervisorDecision
 from app.core.supervisor import Supervisor
 

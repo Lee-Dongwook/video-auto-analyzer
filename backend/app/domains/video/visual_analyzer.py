@@ -1,10 +1,9 @@
 import json
 from pathlib import Path
 
-from pydantic import ValidationError
-
 from app.domains.video.schemas import SceneVisualAnalysis
 from app.infrastructure.vision.ollama import OllamaVisionProvider
+from pydantic import ValidationError
 
 
 class VisualAnalyzer:

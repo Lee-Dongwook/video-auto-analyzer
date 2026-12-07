@@ -1,9 +1,8 @@
 
 import pytest
-
+from app.core.agents import registry
 from app.core.agents.base import BaseAgent
 from app.core.agents.retry import RetryPolicy, execute_with_retry
-from app.core.agents import registry
 from app.core.state import GraphState
 
 

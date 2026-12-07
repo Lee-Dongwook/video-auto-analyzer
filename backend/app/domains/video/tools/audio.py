@@ -1,8 +1,8 @@
 
-from pydantic import BaseModel, Field
-
 from app.core.tools.base import BaseTool
 from app.domains.video.service import VideoService
+from pydantic import BaseModel, Field
+
 
 class GetVideoAudioAnalysisInput(BaseModel):
     video_id: str = Field(

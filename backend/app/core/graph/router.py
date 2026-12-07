@@ -1,5 +1,6 @@
 from app.core.graph.dependencies import resolve_next_agent
-from app.core.state import GraphState, AgentName
+from app.core.state import AgentName, GraphState
+
 
 def route_to_next_agent(state: GraphState) -> AgentName | None:
     """

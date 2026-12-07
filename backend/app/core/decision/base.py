@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 
 from app.core.schemas import SupervisorDecision
 
+
 class DecisionProvider(ABC):
     @abstractmethod
     async def analyze(

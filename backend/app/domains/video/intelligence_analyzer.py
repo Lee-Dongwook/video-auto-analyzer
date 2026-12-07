@@ -1,9 +1,8 @@
 import json
 
-from pydantic import ValidationError
-
-from app.infrastructure.llm.factory import get_chat_model
 from app.domains.video.schemas import VideoIntelligenceResponse
+from app.infrastructure.llm.factory import get_chat_model
+from pydantic import ValidationError
 
 
 class VideoIntelligenceAnalyzer:

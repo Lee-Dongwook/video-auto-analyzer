@@ -1,10 +1,9 @@
 from typing import Any
 
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_ollama import ChatOllama
-
 from app.core.decision.base import DecisionProvider
 from app.core.schemas import SupervisorDecision
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_ollama import ChatOllama
 
 SYSTEM_PROMPT = """
 You are the Supervisor of an AI-powered video editing platform.

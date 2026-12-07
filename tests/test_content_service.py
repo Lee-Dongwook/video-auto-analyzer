@@ -1,6 +1,7 @@
 from app.domains.content.schemas import TitleGenerationRequest
 from app.domains.content.service import ContentService
 
+
 def test_generate_titles():
     service = ContentService()
 

@@ -1,7 +1,6 @@
 from unittest.mock import MagicMock
 
 import pytest
-
 from app.domains.video.tools.scenes import GetVideoScenesTool
 
 

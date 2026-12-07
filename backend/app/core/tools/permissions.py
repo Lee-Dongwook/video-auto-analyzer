@@ -1,7 +1,6 @@
 
 from app.core.state import AgentName
 
-
 AGENT_TOOL_PERMISSIONS: dict[AgentName, list[str]] = {
     AgentName.VIDEO_ANALYSIS: [
         "get_video_metadata",

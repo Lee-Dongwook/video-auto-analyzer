@@ -1,7 +1,8 @@
 from enum import Enum
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 
 class TrackType(str, Enum):
     VIDEO = "video"

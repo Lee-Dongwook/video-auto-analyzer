@@ -1,8 +1,9 @@
-from app.infrastructure.llm.factory import get_chat_model
 from app.domains.content.schemas import (
     TitleGenerationRequest,
     TitleGenerationResponse,
 )
+from app.infrastructure.llm.factory import get_chat_model
+
 
 class ContentService:
     def __init__(self):

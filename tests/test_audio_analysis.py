@@ -1,5 +1,4 @@
 import pytest
-
 from app.domains.video.audio_transcriber import AudioTranscriber
 
 

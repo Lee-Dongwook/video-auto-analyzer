@@ -1,8 +1,7 @@
 import json
-import pytest
-
 from pathlib import Path
 
+import pytest
 from app.core.runtime.analysis_cache import AnalysisCache
 
 

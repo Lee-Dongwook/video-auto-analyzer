@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import ollama
-
 from app.core.config import settings
 from app.infrastructure.vision.base import BaseVisionProvider
 

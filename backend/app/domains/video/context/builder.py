@@ -6,6 +6,7 @@ from typing import Any
 from app.domains.video.context.fusion import TemporalFusionEngine
 from app.domains.video.context.schemas import UnifiedVideoContext
 
+
 class UnifiedContextBuilder:
     def __init__(
         self,

@@ -1,18 +1,16 @@
 
-import pytest
 import json
-
 from uuid import uuid4
 
+import pytest
 from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
+    SceneSegmentSchema,
+    TimelineSchema,
     TrackSchema,
     TrackType,
-    TimelineSchema,
-    SceneSegmentSchema,
 )
-
 from app.domains.timeline.service import TimelineService
 
 

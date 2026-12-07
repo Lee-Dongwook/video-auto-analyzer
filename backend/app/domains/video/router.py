@@ -1,7 +1,13 @@
-from fastapi import APIRouter, File, UploadFile
-
-from app.domains.video.schemas import VideoUploadResponse, VideoMetadataResponse, SceneDetectionResponse, VideoVisualAnalysisResponse, AudioAnalysisResponse, VideoIntelligenceResponse
+from app.domains.video.schemas import (
+    AudioAnalysisResponse,
+    SceneDetectionResponse,
+    VideoIntelligenceResponse,
+    VideoMetadataResponse,
+    VideoUploadResponse,
+    VideoVisualAnalysisResponse,
+)
 from app.domains.video.service import VideoService
+from fastapi import APIRouter, File, UploadFile
 
 router = APIRouter(prefix="/videos", tags=["Video"])
 

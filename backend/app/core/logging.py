@@ -3,6 +3,7 @@ import logging.config
 
 from app.core.config import settings
 
+
 def setup_logging() -> None:
     log_level = "DEBUG" if settings.debug else "INFO"
 

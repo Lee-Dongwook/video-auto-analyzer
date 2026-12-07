@@ -2,7 +2,6 @@
 import json
 
 import pytest
-
 from app.domains.video.context.builder import UnifiedContextBuilder
 
 

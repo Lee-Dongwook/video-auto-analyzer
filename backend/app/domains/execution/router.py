@@ -1,6 +1,4 @@
 
-from fastapi import APIRouter, HTTPException, Request, status
-
 from app.core.graph.runner import GraphRunner
 from app.domains.execution.schemas import (
     ExecutionRequest,
@@ -8,7 +6,7 @@ from app.domains.execution.schemas import (
     ExecutionStateResponse,
 )
 from app.domains.execution.service import ExecutionService
-
+from fastapi import APIRouter, HTTPException, Request, status
 
 router = APIRouter(
     prefix="/executions",

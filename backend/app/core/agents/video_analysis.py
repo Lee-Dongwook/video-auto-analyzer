@@ -1,7 +1,8 @@
 from app.core.agents.base import BaseAgent
 from app.core.state import GraphState
-from app.domains.video.service import VideoService
 from app.core.tools.context import ToolContext
+from app.domains.video.service import VideoService
+
 
 class VideoAnalysisAgent(BaseAgent):
     def __init__(

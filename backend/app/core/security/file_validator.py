@@ -1,14 +1,10 @@
-import re
-import unicodedata
-import mimetypes
 import asyncio
 import json
-
+import re
+import unicodedata
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
-
-from app.core.config import settings
 
 
 class FileValidator:

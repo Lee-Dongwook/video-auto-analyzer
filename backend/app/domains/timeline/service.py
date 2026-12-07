@@ -3,13 +3,14 @@ from pathlib import Path
 from uuid import UUID
 
 from app.domains.timeline.schemas import (
-    TimelineSchema,
-    TrackSchema,
     ClipSchema,
     ClipType,
-    TrackType,
     SceneSegmentSchema,
+    TimelineSchema,
+    TrackSchema,
+    TrackType,
 )
+
 
 class TimelineService:
     def __init__(self) -> None:

@@ -1,34 +1,28 @@
-import json
-from math import e
-import shutil
-import subprocess
 import asyncio
 import hashlib
+import json
 import logging
-
+import shutil
+import subprocess
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
-from uuid import uuid4, UUID
+from uuid import UUID, uuid4
 
-from fastapi import HTTPException, UploadFile
 from app.core.config import settings
-from app.core.runtime.resource_manager import resource_manager
 from app.core.runtime.analysis_cache import AnalysisCache
+from app.core.runtime.resource_manager import resource_manager
 from app.core.security.file_validator import FileValidator
 from app.core.security.path_validator import validate_storage_path
-from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
-from app.domains.video.visual_analyzer import VisualAnalyzer
-from app.domains.video.schemas import (
-    VideoVisualAnalysisResponse,
-    SceneAnalysisResponse,
-)
 from app.domains.video.audio_extractor import AudioExtractor
 from app.domains.video.audio_transcriber import AudioTranscriber
+from app.domains.video.context.builder import UnifiedContextBuilder
 from app.domains.video.intelligence_analyzer import (
     VideoIntelligenceAnalyzer,
 )
-from app.domains.video.context.builder import UnifiedContextBuilder
+from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
+from app.domains.video.visual_analyzer import VisualAnalyzer
+from fastapi import HTTPException, UploadFile
 
 logger = logging.getLogger(__name__)
 

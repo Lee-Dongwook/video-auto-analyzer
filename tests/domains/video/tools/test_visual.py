@@ -2,7 +2,6 @@
 from unittest.mock import MagicMock
 
 import pytest
-
 from app.domains.video.tools.visual import GetVideoVisualAnalysisTool
 
 

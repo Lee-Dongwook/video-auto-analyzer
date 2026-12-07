@@ -1,15 +1,13 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
 from app.api.v1.router import api_router
-from app.core.lifespan import lifespan
 from app.core.config import settings
+from app.core.exception_handlers import register_exception_handlers
+from app.core.lifespan import lifespan
 from app.core.logging import setup_logging
 from app.core.middleware.request_id import RequestIDMiddleware
 from app.core.middleware.request_logging import RequestLoggingMiddleware
 from app.core.middleware.security import SecurityHeadersMiddleware
-from app.core.exception_handlers import register_exception_handlers
-
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 setup_logging()
 

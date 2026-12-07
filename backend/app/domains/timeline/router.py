@@ -1,12 +1,15 @@
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
-from pathlib import Path
-
-from app.domains.video.scene_detector import KEYFRAME_DIR
-
-from app.domains.timeline.schemas import CreateTimelineFromScenesRequest, TimelineSchema, TrackSchema, TrackType, ClipSchema, MoveClipRequest
+from app.domains.timeline.schemas import (
+    ClipSchema,
+    CreateTimelineFromScenesRequest,
+    MoveClipRequest,
+    TimelineSchema,
+    TrackSchema,
+)
 from app.domains.timeline.service import TimelineService
+from app.domains.video.scene_detector import KEYFRAME_DIR
+from fastapi import APIRouter, HTTPException, status
 
 router = APIRouter(
     prefix="/timelines",

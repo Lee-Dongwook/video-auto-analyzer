@@ -4,6 +4,7 @@ from typing import Any
 from app.core.tools.base import ToolResult
 from app.core.tools.registry import ToolRegistry
 
+
 class ToolContext:
     def __init__(
         self,

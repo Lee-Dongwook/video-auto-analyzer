@@ -7,9 +7,9 @@ from app.core.decision import (
 from app.core.graph.dependencies import (
     validate_execution_plan,
 )
-
 from app.core.graph.router import route_to_next_agent
 from app.core.state import GraphState
+
 
 class Supervisor:
     def __init__(

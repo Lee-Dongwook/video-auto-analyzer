@@ -1,14 +1,13 @@
 from typing import Any
 
-from langgraph.graph import END, START, StateGraph
-
 from app.core.agents.registry import create_agent_registry
-from app.core.state import AgentName, GraphState
-from app.core.supervisor import Supervisor
 from app.core.graph.nodes.chat_input import chat_input_node
 from app.core.graph.nodes.chat_response import (
     create_chat_response_node,
 )
+from app.core.state import AgentName, GraphState
+from app.core.supervisor import Supervisor
+from langgraph.graph import END, START, StateGraph
 
 
 def route_after_supervisor(state: GraphState) -> str:

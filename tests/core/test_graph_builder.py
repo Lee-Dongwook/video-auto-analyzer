@@ -1,12 +1,12 @@
 
 import pytest
-
-from app.core.graph.builder import build_graph
-from app.core.supervisor import Supervisor
-from app.core.schemas import SupervisorDecision
 from app.core.agents.base import BaseAgent
-from app.core.state import GraphState
 from app.core.agents.registry import create_agent_node
+from app.core.graph.builder import build_graph
+from app.core.schemas import SupervisorDecision
+from app.core.state import GraphState
+from app.core.supervisor import Supervisor
+
 
 class FakeSuccessAgent(BaseAgent):
     async def execute(self, state: GraphState) -> list[str]:

@@ -1,10 +1,9 @@
 from typing import Any
 
-from langchain_core.messages import AIMessage
-
 from app.core.state import GraphState
 from app.domains.chat.providers.base import ChatProvider
 from app.domains.chat.providers.ollama import OllamaChatProvider
+from langchain_core.messages import AIMessage
 
 
 def create_chat_response_node(

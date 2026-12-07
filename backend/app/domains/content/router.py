@@ -1,10 +1,9 @@
-from fastapi import APIRouter
-
 from app.domains.content.schemas import (
     TitleGenerationRequest,
     TitleGenerationResponse,
 )
 from app.domains.content.service import ContentService
+from fastapi import APIRouter
 
 router = APIRouter(prefix="/content", tags=["Content"])
 

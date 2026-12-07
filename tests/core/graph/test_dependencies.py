@@ -1,6 +1,5 @@
 
 import pytest
-
 from app.core.graph.dependencies import (
     DependencyExecutionError,
     resolve_next_agent,

@@ -1,12 +1,9 @@
 import json
-
 from typing import Any
 
+from app.domains.chat.providers.base import ChatProvider
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
-
-from app.domains.chat.providers.base import ChatProvider
-
 
 SYSTEM_PROMPT = """
 당신은 AI Video Production Platform의 대화형 어시스턴트입니다.

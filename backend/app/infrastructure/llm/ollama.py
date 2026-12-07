@@ -1,8 +1,8 @@
-from langchain_ollama import ChatOllama
-from langchain_core.language_models import BaseChatModel
-
 from app.core.config import settings
 from app.infrastructure.llm.base import BaseLLMProvider
+from langchain_core.language_models import BaseChatModel
+from langchain_ollama import ChatOllama
+
 
 class OllamaProvider(BaseLLMProvider):
 

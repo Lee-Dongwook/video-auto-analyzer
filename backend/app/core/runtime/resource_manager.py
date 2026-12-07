@@ -1,9 +1,9 @@
+import asyncio
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-import asyncio
-
 from app.core.config import settings
+
 
 class ResourceManager:
     def __init__(self) -> None:

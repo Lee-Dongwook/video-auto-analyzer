@@ -3,7 +3,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-
 from app.domains.execution.schemas import ExecutionRequest
 from app.domains.execution.service import ExecutionService
 
