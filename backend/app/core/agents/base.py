@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 from app.core.state import AgentName, GraphState
-from backend.app.core.tools import ToolContext, ToolResult
+from app.core.tools import ToolContext, ToolResult
 
 
 class BaseAgent(ABC):
