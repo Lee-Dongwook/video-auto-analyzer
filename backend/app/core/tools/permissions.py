@@ -8,6 +8,7 @@ AGENT_TOOL_PERMISSIONS: dict[AgentName, list[str]] = {
         "get_video_scenes",
         "get_video_transcript",
         "get_video_analysis",
+        "get_video_visual_analysis",
     ],
     AgentName.VIDEO_EDITING: [
         "get_video_metadata",
