@@ -1,5 +1,5 @@
 from app.core.agents.base import BaseAgent
-from app.core.state import AgentName, GraphState
+from app.core.state import GraphState
 from app.domains.video.service import VideoService
 from app.core.tools.context import ToolContext
 
@@ -10,7 +10,7 @@ class VideoAnalysisAgent(BaseAgent):
         tool_context: ToolContext | None = None,
     ) -> None:
         super().__init__(
-            name=AgentName.VIDEO_ANALYSIS,
+            name="video_analysis",
             tool_context=tool_context,
         )
         self.video_service = video_service or VideoService()
@@ -35,3 +35,25 @@ class VideoAnalysisAgent(BaseAgent):
             output_refs.extend(result.get("output_refs", []))
         
         return output_refs
+    
+    async def get_video_metadata(self, video_id: str) -> dict:
+        result = await self.execute_tool(
+            "get_video_metadata",
+            {"video_id": video_id},
+        )
+
+        if not result.success:
+            raise RuntimeError(result.error)
+        
+        return result.data
+    
+    async def get_video_scenes(self, video_id: str) -> dict:
+        result = await self.execute_tool(
+            "get_video_scenes",
+            {"video_id": video_id},
+        )
+
+        if not result.success:
+            raise RuntimeError(result.error)
+
+        return result.data

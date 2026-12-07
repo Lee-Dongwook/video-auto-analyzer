@@ -2,7 +2,7 @@ from pathlib import Path
 from uuid import UUID
 
 from app.core.agents.base import BaseAgent
-from app.core.state import AgentName, GraphState
+from app.core.state import GraphState
 from app.domains.timeline.service import TimelineService
 from backend.app.core.tools import ToolContext
 
@@ -18,7 +18,7 @@ class VideoEditingAgent(BaseAgent):
         tool_context: ToolContext | None = None,
     ) -> None:
         super().__init__(
-            name=AgentName.VIDEO_EDITING,
+            name="video_editing",
             tool_context=tool_context,
         )
         self.timeline_service = timeline_service or TimelineService()
