@@ -77,7 +77,9 @@ class AnalysisCache:
         temp_path = None
 
         try:
-            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.cache_dir, suffix=".tmp", delete=False) as file:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.cache_dir, suffix=".tmp", delete=False
+            ) as file:
                 temp_path = Path(file.name)
                 json.dump(
                     data,
