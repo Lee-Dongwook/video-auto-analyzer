@@ -1,5 +1,32 @@
-from pydantic import BaseModel, Field
+from typing import Literal
+from pydantic import BaseModel, Field, model_validator
 
+class KeyEventEvidence(BaseModel):
+    source: str
+    locator: str
+
+class KeyEvent(BaseModel):
+    title: str
+    description: str
+
+    start_seconds: float = Field(ge=0)
+    end_seconds: float = Field(gt=0)
+
+    event_type: Literal["visual","audio","multimodal"]
+    importance: int = Field(ge=1, le=5)
+
+    evidence_refs: list[KeyEventEvidence] = Field(
+        default_factory=list
+    )
+
+    @model_validator(mode="after")
+    def validate_time_range(self):
+        if self.end_seconds <= self.start_seconds:
+            raise ValueError(
+                "Event end time must be greater than start time."
+            )
+
+        return self
 
 class VideoUploadResponse(BaseModel):
     video_id: str
@@ -88,7 +115,12 @@ class VideoIntelligenceResponse(BaseModel):
 
     summary: str
     main_topic: str
+
     key_events: list[str] = Field(default_factory=list)
+
+    temporal_events: list[KeyEvent] = Field(
+        default_factory=list
+    )
 
     overall_mood: list[str] = Field(default_factory=list)
     target_audience: list[str] = Field(default_factory=list)

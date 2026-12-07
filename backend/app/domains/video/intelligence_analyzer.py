@@ -12,79 +12,154 @@ class VideoIntelligenceAnalyzer:
         self.model = get_chat_model()
     
     def _build_prompt(self, video_context: dict) -> str:
+        output_schema = """
+    {
+        "summary": "Overall video summary",
+        "main_topic": "Main topic",
+        "key_events": [],
+        "temporal_events": [
+            {
+                "title": "Event title",
+                "description": "Event description",
+                "start_seconds": 2.0,
+                "end_seconds": 5.0,
+                "event_type": "visual",
+                "importance": 4,
+                "evidence_refs": [
+                    {
+                        "source": "visual_analysis",
+                        "locator": "scene:1"
+                    }
+                ]
+            }
+        ],
+        "overall_mood": [],
+        "target_audience": [],
+        "content_potential": [],
+        "suggested_formats": []
+    }
+    """
+
+        context_json = json.dumps(
+            video_context,
+            ensure_ascii=False,
+            indent=2,
+        )
+
         return f"""
-        You are an expert multimodal video intelligence analyst.
+    You are an expert multimodal video intelligence analyst.
 
-Analyze the provided Unified Video Context.
+    Analyze the provided Unified Video Context.
 
-Your task is to understand the video using temporal,
-visual, and audio information together.
-
-## Analysis Requirements
+    ## Analysis Requirements
 
 ### 1. Temporal Understanding
 - Understand events in chronological order.
 - Identify meaningful changes between scenes.
-- Use scene start and end timestamps when describing events.
-- Do not assume that consecutive scenes are causally related.
+- Use scene timestamps when describing events.
+- Do not assume consecutive scenes are causally related.
 
 ### 2. Visual Understanding
-- Analyze visual descriptions, objects, actions, and mood.
-- Use semantic tags as supporting information.
-- Do not invent visual details that are not provided.
+- Analyze visual descriptions, objects, actions, mood, and tags.
+- Do not invent visual details.
 
 ### 3. Audio Understanding
-- Analyze transcript segments and their timestamps.
-- Identify the main message and meaningful statements.
+- Analyze transcript segments and timestamps.
 - Distinguish spoken information from visual observations.
 - Do not infer speech from visual context.
 
 ### 4. Cross-modal Correlation
-- Compare visual and audio information when they overlap in time.
-- Identify whether they appear consistent, complementary, or unrelated.
-- Do not assume that a transcript describes the currently visible scene.
-- Treat temporal overlap as evidence of co-occurrence, not proof of causation.
+- Compare visual and audio information when they overlap.
+- Temporal overlap does not prove causation.
 
 ### 5. Key Event Detection
-- Identify the most meaningful events.
+- Identify meaningful events.
 - Preserve chronological order.
-- Include timestamps when the available evidence supports them.
-- Avoid repeating minor visual details as separate events.
+- Avoid repeating minor details as separate events.
 
 ### 6. Content Intelligence
 - Identify the central topic.
 - Analyze overall mood and likely target audience.
-- Suggest content opportunities grounded in the available evidence.
-- Recommend suitable content formats.
+- Suggest content opportunities grounded in evidence.
+
+## Temporal Event Requirements
+
+- Every event must have valid start and end timestamps.
+- Event timestamps must be within video duration.
+- Use evidence_refs to identify supporting information.
+- event_type must be visual, audio, or multimodal.
+- importance must be an integer from 1 to 5.
+- Do not create events without supporting evidence.
+- key_events should summarize important temporal_events.
+- Return an empty temporal_events array if no meaningful events exist.
 
 ## Evidence Rules
 
-- Base every conclusion only on the provided context.
-- Distinguish directly observed information from interpretation.
-- Missing visual or audio information must not be treated as evidence.
-- Evidence references identify the source of information.
+- Use only the provided context.
 - Do not invent timestamps, dialogue, objects, or events.
+- Missing modality information must not be treated as evidence.
 
 ## Output Requirements
 
 Return Korean responses.
+Return ONLY valid JSON matching this schema:
 
-Return ONLY valid JSON using this structure:
-
-{{
-    "summary": "Overall video summary",
-    "main_topic": "Main topic",
-    "key_events": [],
-    "overall_mood": [],
-    "target_audience": [],
-    "content_potential": [],
-    "suggested_formats": []
-}}
+{output_schema}
 
 ## Unified Video Context
 
-{json.dumps(video_context, ensure_ascii=False, indent=2)}
-    """
+{context_json}
+"""
+
+    def _validate_temporal_events(
+        self,
+        result: VideoIntelligenceResponse,
+        video_context: dict,
+    ) -> None:
+        duration_seconds = video_context.get("duration_seconds")
+        timeline = video_context.get("timeline", [])
+
+        if not isinstance(duration_seconds, (int, float)):
+            raise ValueError(
+                "video_context must contain duration_seconds"
+            )
+
+        valid_evidence_refs = set()
+
+        for segment in timeline:
+            for evidence in segment.get("evidence_refs", []):
+                valid_evidence_refs.add(
+                    (evidence["source"], evidence["locator"])
+                )
+        
+        for event in result.temporal_events:
+            if event.end_seconds > duration_seconds:
+                raise ValueError(
+                    f"Temporal event exceeds video duration: {event.title}"
+                )
+            overlaps_timeline = any(
+                event.start_seconds < segment["end_seconds"]
+                and event.end_seconds > segment["start_seconds"]
+                for segment in timeline
+            )
+
+            if not overlaps_timeline:
+                raise ValueError(
+                    f"Temporal event does not overlap timeline: {event.title}"
+                )
+
+            if not event.evidence_refs:
+                raise ValueError(
+                    f"Temporal event has no evidence references: {event.title}"
+                )
+            
+            for evidence in event.evidence_refs:
+                reference = (evidence.source, evidence.locator)
+
+                if reference not in valid_evidence_refs:
+                    raise ValueError(
+                        f"Invalid evidence reference in event: {event.title}"
+                    )
 
     def analyze(self, video_context: dict) -> dict:
         video_id = video_context.get("video_id")
@@ -132,5 +207,10 @@ Return ONLY valid JSON using this structure:
             raise ValueError(
                 "LLM response does not match VideoIntelligenceResponse"
             ) from exc
+        
+        self._validate_temporal_events(
+            result=result,
+            video_context=video_context,
+        )
 
         return result.model_dump()

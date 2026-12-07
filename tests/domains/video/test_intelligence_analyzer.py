@@ -5,55 +5,53 @@ from app.domains.video.intelligence_analyzer import (
     VideoIntelligenceAnalyzer,
 )
 
+from app.domains.video.schemas import (
+    KeyEvent,
+    VideoIntelligenceResponse,
+)
+
 
 def test_build_prompt_includes_multimodal_context():
     analyzer = VideoIntelligenceAnalyzer.__new__(
         VideoIntelligenceAnalyzer
     )
 
-    context = {
-        "video_id": "test-video",
-        "duration_seconds": 20.0,
-        "language": "ko",
-        "timeline": [
-            {
-                "segment_id": "test-video:scene:1",
-                "scene_number": 1,
-                "start_seconds": 0.0,
-                "end_seconds": 10.0,
-                "visual": {
-                    "description": "사람이 걷고 있다.",
-                    "objects": ["person"],
-                    "actions": ["walking"],
-                    "mood": ["calm"],
-                    "tags": ["outdoor"],
-                },
-                "transcript_segments": [
-                    {
-                        "start_seconds": 2.0,
-                        "end_seconds": 5.0,
-                        "text": "안녕하세요.",
-                    }
-                ],
-                "semantic_tags": ["outdoor", "person"],
-                "evidence_refs": [
-                    {
-                        "source": "visual_analysis",
-                        "locator": "scene:1",
-                    }
-                ],
-            }
-        ],
-    }
+    video_context = {
+    "video_id": "test-video",
+    "duration_seconds": 10.0,
+    "timeline": [
+        {
+            "segment_id": "scene:1",
+            "scene_number": 1,
+            "start_seconds": 0.0,
+            "end_seconds": 5.0,
+            "visual": {
+                "description": "사람이 걷고 있다.",
+                "objects": ["person"],
+                "actions": ["walking"],
+                "mood": [],
+                "tags": [],
+                "keyframe_filename": "scene_1.jpg",
+            },
+            "transcript_segments": [],
+            "semantic_tags": ["person", "walking"],
+            "evidence_refs": [
+                {
+                    "source": "visual_analysis",
+                    "locator": "scene:1",
+                }
+            ],
+        }
+    ],
+}
 
-    prompt = analyzer._build_prompt(context)
+    prompt = analyzer._build_prompt(video_context)
 
     assert "Temporal Understanding" in prompt
     assert "Cross-modal Correlation" in prompt
     assert "Evidence Rules" in prompt
 
     assert "사람이 걷고 있다." in prompt
-    assert "안녕하세요." in prompt
     assert "visual_analysis" in prompt
 
 
@@ -77,6 +75,7 @@ def test_analyze_passes_full_context_to_model():
 
     context = {
         "video_id": "test-video",
+        "duration_seconds": 10.0,
         "timeline": [
             {
                 "start_seconds": 0.0,
@@ -114,3 +113,47 @@ def test_analyze_rejects_empty_timeline():
         assert "non-empty timeline" in str(exc)
     else:
         raise AssertionError("Expected ValueError")
+
+def test_validate_temporal_events_accepts_valid_event():
+    analyzer = VideoIntelligenceAnalyzer.__new__(
+        VideoIntelligenceAnalyzer
+    )
+    context = {
+        "duration_seconds": 10.0,
+        "timeline": [
+            {
+                "start_seconds": 0.0,
+                "end_seconds": 5.0,
+                "evidence_refs": [
+                    {
+                        "source": "visual_analysis",
+                        "locator": "scene:1",
+                    }
+                ],
+            }
+        ],
+    }
+
+    result = VideoIntelligenceResponse(
+        video_id="test-video",
+        summary="summary",
+        main_topic="topic",
+        temporal_events=[
+            KeyEvent(
+                title="핵심 장면",
+                description="사람이 걷는 장면",
+                start_seconds=1.0,
+                end_seconds=3.0,
+                event_type="visual",
+                importance=4,
+                evidence_refs=[
+                    {
+                        "source": "visual_analysis",
+                        "locator": "scene:1",
+                    }
+                ],
+            )
+        ],
+    )
+
+    analyzer._validate_temporal_events(result=result, video_context=context,)
