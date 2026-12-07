@@ -2,8 +2,9 @@ from pathlib import Path
 from uuid import UUID
 
 from app.core.agents.base import BaseAgent
-from app.core.state import GraphState
+from app.core.state import AgentName, GraphState
 from app.domains.timeline.service import TimelineService
+from backend.app.core.tools import ToolContext
 
 STORAGE_DIR = (
     Path(__file__).resolve().parents[3]
@@ -14,8 +15,12 @@ class VideoEditingAgent(BaseAgent):
     def __init__(
         self,
         timeline_service: TimelineService | None = None,
+        tool_context: ToolContext | None = None,
     ) -> None:
-        super().__init__("video_editing")
+        super().__init__(
+            name=AgentName.VIDEO_EDITING,
+            tool_context=tool_context,
+        )
         self.timeline_service = timeline_service or TimelineService()
     
     async def execute(self, state: GraphState) -> list[str]:

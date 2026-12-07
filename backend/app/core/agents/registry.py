@@ -10,6 +10,10 @@ from app.core.state import AgentName, GraphState
 from app.core.agents.video_analysis import VideoAnalysisAgent
 from app.core.agents.video_editing import VideoEditingAgent
 from app.core.agents.retry import execute_with_retry
+from app.core.tools.context import ToolContext
+from app.core.tools.registry import ToolRegistry
+from app.core.tools.permissions import AGENT_TOOL_PERMISSIONS
+
 
 logger = logging.getLogger(__name__)
 
@@ -141,18 +145,42 @@ def create_agent_node(agent: BaseAgent):
     return agent_node
 
 
-def create_agent_registry() -> dict[AgentName, Any]:
+def create_agent_registry(
+    tool_registry: ToolRegistry | None = None,
+):
+    if tool_registry is None:
+        tool_registry = ToolRegistry()
+    
+    analysis_context = ToolContext(
+        registry=tool_registry,
+        allowed_tools=AGENT_TOOL_PERMISSIONS.get(
+            AgentName.VIDEO_ANALYSIS, []
+        ),
+    )
+
+    editing_context = ToolContext(
+        registry=tool_registry,
+        allowed_tools=AGENT_TOOL_PERMISSIONS.get(
+            AgentName.VIDEO_EDITING, []
+        ),
+    )
+
     agents: list[BaseAgent] = [
-        VideoAnalysisAgent(),
-        VideoEditingAgent(),
-        PlaceholderAgent("content"),
-        PlaceholderAgent("publishing"),
+        VideoAnalysisAgent(
+            tool_context=analysis_context,
+        ),
+        VideoEditingAgent(
+            tool_context=editing_context
+        ),
+        PlaceholderAgent(
+            name=AgentName.CONTENT,
+        ),
+        PlaceholderAgent(
+            name=AgentName.PUBLISHING,
+        ),
     ]
 
     return {
         agent.name: create_agent_node(agent)
         for agent in agents
     }
-
-
-AGENT_REGISTRY = create_agent_registry()
