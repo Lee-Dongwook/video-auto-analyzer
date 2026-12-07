@@ -10,32 +10,64 @@ class VideoIntelligenceAnalyzer:
 
     def __init__(self):
         self.model = get_chat_model()
+    
+    def _build_prompt(self, video_context: dict) -> str:
+        return f"""
+        You are an expert multimodal video intelligence analyst.
 
-    def analyze(self, video_context: dict) -> dict:
-        video_id = video_context.get("video_id")
-        timeline = video_context.get("timeline")
+Analyze the provided Unified Video Context.
 
-        if not video_id:
-            raise ValueError("video_context must contain video_id")
+Your task is to understand the video using temporal,
+visual, and audio information together.
 
-        if not isinstance(timeline, list) or not timeline:
-            raise ValueError("video_context must contain a non-empty timeline")
+## Analysis Requirements
 
-        prompt = f"""
-You are an expert video content analyst.
+### 1. Temporal Understanding
+- Understand events in chronological order.
+- Identify meaningful changes between scenes.
+- Use scene start and end timestamps when describing events.
+- Do not assume that consecutive scenes are causally related.
 
-Analyze the following video context.
+### 2. Visual Understanding
+- Analyze visual descriptions, objects, actions, and mood.
+- Use semantic tags as supporting information.
+- Do not invent visual details that are not provided.
 
-Your job is to understand:
-1. What the video is about.
-2. What important events happen.
-3. What emotions or moods are conveyed.
-4. Who would enjoy watching this video.
-5. What content opportunities exist.
-6. Which content formats would suit this video.
+### 3. Audio Understanding
+- Analyze transcript segments and their timestamps.
+- Identify the main message and meaningful statements.
+- Distinguish spoken information from visual observations.
+- Do not infer speech from visual context.
 
-Video Context:
-{json.dumps(timeline, ensure_ascii=False, indent=2)}
+### 4. Cross-modal Correlation
+- Compare visual and audio information when they overlap in time.
+- Identify whether they appear consistent, complementary, or unrelated.
+- Do not assume that a transcript describes the currently visible scene.
+- Treat temporal overlap as evidence of co-occurrence, not proof of causation.
+
+### 5. Key Event Detection
+- Identify the most meaningful events.
+- Preserve chronological order.
+- Include timestamps when the available evidence supports them.
+- Avoid repeating minor visual details as separate events.
+
+### 6. Content Intelligence
+- Identify the central topic.
+- Analyze overall mood and likely target audience.
+- Suggest content opportunities grounded in the available evidence.
+- Recommend suitable content formats.
+
+## Evidence Rules
+
+- Base every conclusion only on the provided context.
+- Distinguish directly observed information from interpretation.
+- Missing visual or audio information must not be treated as evidence.
+- Evidence references identify the source of information.
+- Do not invent timestamps, dialogue, objects, or events.
+
+## Output Requirements
+
+Return Korean responses.
 
 Return ONLY valid JSON using this structure:
 
@@ -49,12 +81,22 @@ Return ONLY valid JSON using this structure:
     "suggested_formats": []
 }}
 
-Important:
-- Base your analysis only on the provided information.
-- Do not invent events or visual details.
-- Distinguish observed facts from inferred interpretations.
-- Return Korean responses.
-"""
+## Unified Video Context
+
+{json.dumps(video_context, ensure_ascii=False, indent=2)}
+    """
+
+    def analyze(self, video_context: dict) -> dict:
+        video_id = video_context.get("video_id")
+        timeline = video_context.get("timeline")
+
+        if not video_id:
+            raise ValueError("video_context must contain video_id")
+
+        if not isinstance(timeline, list) or not timeline:
+            raise ValueError("video_context must contain a non-empty timeline")
+
+        prompt = self._build_prompt(video_context)
 
         response = self.model.invoke(prompt)
         content = response.content
