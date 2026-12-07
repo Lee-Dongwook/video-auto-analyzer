@@ -35,9 +35,10 @@ htmlcov/
 
 # File
 backend/storage/*
+storage/
 
 # LangGraph
-.langgraph-api/
+.langgraph_api/
 
 # Frontend
 node_modules/
