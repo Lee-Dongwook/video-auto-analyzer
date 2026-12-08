@@ -74,7 +74,7 @@ class EditingPlan(BaseModel):
     title: str
     overall_strategy: str
 
-    target_duration_seconds: float = Field(gt=0)
+    target_duration_seconds: float = Field(ge=0)
 
     segments: list[EditingSegment] = Field(
         default_factory=list
@@ -91,5 +91,5 @@ class EditingPlan(BaseModel):
             raise ValueError(
                 "Editing segment sequence orders must be unique."
             )
-            
+
         return self
