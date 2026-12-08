@@ -21,15 +21,44 @@ class EditingPlanner:
         strategy: EditingStrategy,
     ) -> list:
         events = intelligence.temporal_events
+        
+        if not events:
+            return []
 
-        if strategy.prioritize_highlights:
-            events = sorted(
+        if strategy.prioritize_hook:
+            hook_event = max(
                 events,
-                key=lambda event: event.importance,
-                reverse=True,
+                key=lambda event: (
+                    event.importance,
+                    -event.start_seconds,
+                ),
             )
 
-            return events
+            remaining_events = [
+                event
+                for event in events
+                if event is not hook_event
+            ]
+
+            if strategy.prioritize_highlights:
+                remaining_events.sort(
+                    key=lambda event: (
+                        -event.importance,
+                        event.start_seconds,
+                    )
+                )
+            
+            return [hook_event, *remaining_events]
+        
+        if strategy.prioritize_highlights:
+            events.sort(
+                key=lambda event: (
+                    -event.importance,
+                    event.start_seconds,
+            )
+            )
+
+        return events
 
     def _build_segments(
         self,
@@ -52,19 +81,30 @@ class EditingPlanner:
                 None,
             )
 
+
             if matching_scene is None:
                 continue
 
             start = max(
                 event.start_seconds,
+                matching_scene.start_seconds,
+            )
+
+            end = min(
+                event.end_seconds,
                 matching_scene.end_seconds,
             )
 
-            if (
-                strategy.max_segment_duration is not None
-                and end - start > strategy.max_segment_duration
-            ):
-                end = start + strategy.max_segment_duration
+
+            if end <= start:
+                continue
+
+            if strategy.max_segment_duration is not None:
+                end = min(
+                    end,
+                    start + strategy.max_segment_duration,
+                )
+
             
             instructions = self._build_instructions(
                 event=event,
@@ -83,8 +123,12 @@ class EditingPlanner:
                     description=event.description,
                     related_event_titles=[event.title],
                     selection_reason=(
-                        f"Selected based on event importance "
-                        f"({event.importance} / 5)"
+                        "Selected as the opening hook based on event importance"
+                        if strategy.prioritize_hook and index == 0
+                        else (
+                            f"Selected based on event importance "
+                            f"({event.importance} / 5)"
+                        )
                     ),
                     instructions=instructions,
                 )
@@ -95,8 +139,8 @@ class EditingPlanner:
                 key=lambda segment: segment.source_start_seconds
             )
 
-            for index, segment in enumerate(segments):
-                segment.sequence_order = index
+        for index, segment in enumerate(segments):
+            segment.sequence_order = index
         
         return segments
     
@@ -110,7 +154,7 @@ class EditingPlanner:
         
         instructions = [
             EditingInstruction(
-                instruction_type="highligh",
+                instruction_type="highlight",
                 description="Emphasize this key event.",
                 start_seconds=start,
                 end_seconds=end,
