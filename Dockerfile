@@ -3,10 +3,11 @@ FROM python:3.11-slim
 WORKDIR /app
 
 COPY pyproject.toml .
+COPY backend ./backend
 
 RUN pip install --no-cache-dir .
 
-COPY app ./app
+ENV PYTHONPATH=/app/backend
 
 EXPOSE 8000
 

@@ -7,10 +7,10 @@ services:
     env_file:
       - .env
     volumes:
-      - ./app:/app/app
+      - ./backend/app:/app/backend/app
       - video_storage:/app/storage
     depends_on:
-      reids:
+      redis:
         condition: service_healthy
     restart: unless-stopped
 
