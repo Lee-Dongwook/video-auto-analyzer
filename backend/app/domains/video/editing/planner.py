@@ -6,6 +6,7 @@ from app.domains.video.editing.schemas import (
     EditingPlan,
     EditingSegment,
     EditingInstruction,
+    CaptionCue,
 )
 from app.domains.video.editing.strategies import (
     EditingStrategy,
@@ -285,6 +286,11 @@ class EditingPlanner:
                                 )
                             ),
                             instructions=instructions,
+                            captions=self._build_captions(
+                                video_context=video_context,
+                                start_seconds=cursor,
+                                end_seconds=segment_end,
+                            ),
                         )
                     )
 
@@ -339,6 +345,54 @@ class EditingPlanner:
             )
 
         return instructions
+    
+    def _build_captions(
+        self,
+        video_context: UnifiedVideoContext,
+        start_seconds: float,
+        end_seconds: float,
+    ) -> list[CaptionCue]:
+        captions = []
+        seen = set()
+
+        for scene in video_context.timeline:
+            for transcript in scene.transcript_segments:
+                if (
+                    transcript.start_seconds < end_seconds
+                    and transcript.end_seconds > start_seconds
+                ):
+                    caption_start = max(
+                        transcript.start_seconds,
+                        start_seconds,
+                    )
+
+                    caption_end = min(
+                        transcript.end_seconds,
+                        end_seconds,
+                    )
+
+                    key = (
+                        transcript.start_seconds,
+                        transcript.end_seconds,
+                        transcript.text
+                    )
+
+                    if key in seen:
+                        continue
+                    
+                    seen.add(key)
+
+                    captions.append(
+                        CaptionCue(
+                            text=transcript.text,
+                            start_seconds=caption_start,
+                            end_seconds=caption_end,
+                        )
+                    )
+        return sorted(
+            captions,
+            key=lambda caption: caption.start_seconds,
+        )
 
     def _describe_strategy(
         self,

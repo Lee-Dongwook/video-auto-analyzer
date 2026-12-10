@@ -72,6 +72,24 @@ PARAMETER_SCHEMAS = {
     "effect": EffectParameters,
 }
 
+class CaptionCue(BaseModel):
+    text: str
+
+    start_seconds: float = Field(ge=0)
+    end_seconds: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def validate_time_range(self):
+        if self.end_seconds <= self.start_seconds:
+            raise ValueError(
+                "Caption end time must be grater than start time."
+            )
+        
+        if not self.text.strip():
+            raise ValueError("Caption text must not be empty.")
+        
+        return self
+
 class EditingInstruction(BaseModel):
     instruction_type: InstructionType
     description: str
@@ -115,6 +133,10 @@ class EditingSegment(BaseModel):
         default_factory=list
     )
 
+    captions: list[CaptionCue] = Field(
+        default_factory=list
+    )
+
     @model_validator(mode="after")
     def validate_time_range(self):
         if self.source_end_seconds <= self.source_start_seconds:
@@ -129,6 +151,15 @@ class EditingSegment(BaseModel):
             ):
                 raise ValueError(
                     "Instruction must stay within its segment boundaries."
+                )
+        
+        for caption in self.captions:
+            if (
+                caption.start_seconds < self.source_start_seconds
+                or caption.end_seconds > self.source_end_seconds
+            ):
+                raise ValueError(
+                    "Caption must stay within its segment boundaries."
                 )
 
         
