@@ -26,6 +26,129 @@ class EditingPlanner:
                 -event.start_seconds,
             ),
         )
+    
+    def _get_event_duration(self, event) -> float:
+        return event.end_seconds - event.start_seconds
+    
+    def _get_overlap_ratio(self, event_a, event_b) -> float:
+        overlap_start = max(
+            event_a.start_seconds,
+            event_b.start_seconds,
+        )
+
+        overlap_end = min(
+            event_a.end_seconds,
+            event_b.end_seconds,
+        )
+
+        overlap_duration = max(
+            0.0,
+            overlap_end - overlap_start,
+        )
+
+        shorter_duration = min(
+            self._get_event_duration(event_a),
+            self._get_event_duration(event_b),
+        )
+
+        if shorter_duration <= 0:
+            return 0.0
+        
+        return overlap_duration / shorter_duration
+    
+    def _remove_overlapping_events(self, events: list) -> list:
+        candidates = sorted(
+            events,
+            key=lambda event: (
+                -event.importance,
+                event.start_seconds,
+            ),
+        )
+
+        selected = []
+
+        for candidate in candidates:
+            is_duplicate = any(
+                self._get_overlap_ratio(candidate, existing) >= 0.5
+                for existing in selected
+            )
+
+            if not is_duplicate:
+                selected.append(candidate)
+        
+        return selected
+    
+    def _select_events_within_duration(
+        self,
+        events: list,
+        strategy: EditingStrategy,
+        hook_event=None,
+    ) -> list:
+        max_duration = strategy.target_duration_max
+
+        selected = []
+        total_duration = 0.0
+
+        if hook_event is not None:
+            hook_duration = self._get_event_duration(hook_event)
+
+            if hook_duration <= max_duration:
+                selected.append(hook_event)
+                total_duration += hook_duration
+        
+        for event in events:
+            if event is hook_event:
+                continue
+                
+            event_duration = self._get_event_duration(event)
+
+            if total_duration + event_duration > max_duration:
+                continue
+
+            selected.append(event)
+            total_duration += event_duration
+        
+        return selected
+    
+    def _order_selected_events(
+        self,
+        events: list,
+        strategy: EditingStrategy,
+        hook_event=None,
+    ) -> list:
+        can_reorder = (
+            strategy.allow_reordering
+            and not strategy.preserve_narrative
+        )
+
+        if not can_reorder:
+            return sorted(
+                events,
+                key=lambda event: event.start_seconds,
+            )
+        
+        remaining_events = [
+            event
+            for event in events
+            if event is not hook_event
+        ]
+
+        if strategy.prioritize_highlights:
+            remaining_events.sort(
+                key=lambda event:(
+                    -event.importance,
+                    event.start_seconds,
+                )
+            )
+        else:
+            remaining_events.sort(
+                key=lambda event: event.start_seconds
+            )
+        
+        if hook_event is not None and hook_event in events:
+            return [hook_event, *remaining_events]
+        
+        return remaining_events
 
     def _select_events(
         self,
@@ -37,53 +160,29 @@ class EditingPlanner:
         if not events:
             return []
         
+        candidates = self._remove_overlapping_events(events)
+
+        hook_event = None
+        
         can_reorder = (
             strategy.allow_reordering
             and not strategy.preserve_narrative
         )
 
-        if not can_reorder:
-            return sorted(
-                events,
-                key=lambda event: event.start_seconds,
-            )
-
-        if strategy.prioritize_hook:
-            hook_event = self._select_hook_event(events)
-
-            remaining_events = [
-                event
-                for event in events
-                if event is not hook_event
-            ]
-
-            if strategy.prioritize_highlights:
-                remaining_events.sort(
-                    key=lambda event: (
-                        -event.importance,
-                        event.start_seconds,
-                    )
-                )
-            else:
-                remaining_events.sort(
-                    key=lambda event: event.start_seconds
-                )
-            
-            return [hook_event, *remaining_events]
+        if strategy.prioritize_hook and can_reorder:
+            hook_event = self._select_hook_event(candidates)
         
-        if strategy.prioritize_highlights:
-            events.sort(
-                key=lambda event: (
-                    -event.importance,
-                    event.start_seconds,
-               )
-            )
-        else:
-            events.sort(
-                key=lambda event: event.start_seconds
-            )
+        selected_events = self._select_events_within_duration(
+            events=candidates,
+            strategy=strategy,
+            hook_event=hook_event,
+        )
 
-        return events
+        return self._order_selected_events(
+            events=selected_events,
+            strategy=strategy,
+            hook_event=hook_event,
+        )
 
     def _build_segments(
         self,
