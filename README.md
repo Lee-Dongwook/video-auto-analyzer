@@ -12,7 +12,9 @@ AI 기반 영상 분석 및 편집 플랫폼입니다. 원본 영상을 분석�
 
 - 원본 영상 업로드 및 미디어 데이터 추출
 - 영상의 장면(Scene), 오디오(Audio), 시각 정보(Visual) 분석
-- 분석 결과를 기반으로 AI 편집 계획 생성
+- 분석 결과를 시간축 기반으로 통합하는 Multimodal Context Fusion
+- 통합 데이터를 바탕으로 영상의 의미와 주요 이벤트 분석
+- AI 기반 편집 계획 생성
 - Timeline 기반 비파괴 편집
 - FFmpeg 기반 영상 렌더링 및 내보내기
 - YouTube Shorts, Instagram Reels, TikTok 등 플랫폼별 콘텐츠 제작 및 게시
@@ -23,11 +25,11 @@ AI 기반 영상 분석 및 편집 플랫폼입니다. 원본 영상을 분석�
 flowchart TD
     A[Upload Source Video] --> B[Media Processing]
     B --> C[Video Analysis]
-    C --> D[Context Building]
-    D --> E[AI Intelligence Analysis]
+    C --> D[Multimodal Context Fusion]
+    D --> E[Video Intelligence Analysis]
     E --> F[Supervisor]
     F --> G[Agent Execution]
-    G --> H[Editing Plan]
+    G --> H[AI Editing Planner]
     H --> I[Timeline Generation]
     I --> J[User Review]
     J --> K[Rendering]
@@ -58,7 +60,7 @@ flowchart TD
 
 현재 외부 유료 API에 의존하지 않고 로컬 LLM을 사용하는 방향으로 개발합니다.
 
-기본 Provider 설정:
+기본 Provider 설정 예시:
 
 ```python
 ChatOllama(
@@ -67,16 +69,14 @@ ChatOllama(
 )
 ```
 
-실제 실행 환경에 설치된 모델명과 설정은 별도로 확인해야 합니다.
-
-현재 프로젝트에서 사용 중인 모델 설정은 다음과 같습니다.
+현재 프로젝트에서 사용하는 모델 설정은 다음과 같습니다.
 
 | Purpose                 | Model              |
 | ----------------------- | ------------------ |
 | Decision / LLM Analysis | `qwen2.5-coder:7b` |
 | Vision Analysis         | `qwen2.5vl:3b`     |
 
-모델 설정은 환경변수 및 애플리케이션 설정을 통해 관리합니다.
+모델 설정은 환경변수 및 애플리케이션 설정을 통해 관리합니다. 실제 실행 환경에 설치된 모델명과 설정은 별도로 확인해야 합니다.
 
 ---
 
@@ -127,24 +127,26 @@ LangGraph 기반 Supervisor가 전체 작업을 조율합니다.
 
 각 Agent는 독립적인 역할을 담당합니다.
 
-| Agent                | Responsibility                  | Current Status |
-| -------------------- | ------------------------------- | -------------- |
-| Video Analysis Agent | 영상 분석 및 분석 결과 활용     | 기본 연결 구현 |
-| Video Editing Agent  | 편집 계획 및 Timeline 구성      | Placeholder    |
-| Content Agent        | 제목, 설명, 자막 등 콘텐츠 생성 | Placeholder    |
-| Publishing Agent     | 플랫폼별 게시 준비 및 게시      | Placeholder    |
+| Agent                | Responsibility                  | Current Status                     |
+| -------------------- | ------------------------------- | ---------------------------------- |
+| Video Analysis Agent | 영상 분석 및 분석 결과 활용     | 기본 연결 구현                     |
+| Video Editing Agent  | 편집 계획 및 Timeline 구성      | Planner 도메인 구현, Agent 연결 전 |
+| Content Agent        | 제목, 설명, 자막 등 콘텐츠 생성 | Placeholder                        |
+| Publishing Agent     | 플랫폼별 게시 준비 및 게시      | Placeholder                        |
 
 Agent는 LLM을 활용한 판단과 작업 조율을 담당합니다. 실제 영상 처리나 렌더링처럼 결정적인 실행이 필요한 작업은 Python Service 및 FFmpeg에 위임합니다.
 
 ### Domain Layer
 
-영상 편집에 필요한 핵심 비즈니스 모델을 관리합니다.
+영상 제작에 필요한 핵심 비즈니스 모델을 관리합니다.
 
 주요 도메인:
 
 - Video
 - Media
-- Project
+- Context
+- Intelligence
+- Editing
 - Timeline
 - Rendering
 
@@ -192,13 +194,16 @@ flowchart TD
     E --> F[Visual Analysis]
     D --> G[Audio Transcription]
 
-    F --> H[Context Building]
+    F --> H[Multimodal Context Fusion]
     G --> H
-    H --> I[Intelligence Analysis]
-    I --> J[Analysis Results]
+    C --> H
+
+    H --> I[Video Intelligence Analysis]
+    I --> J[Unified Video Context]
+    J --> K[Analysis Results]
 ```
 
-### Scene Detection
+### 4.1 Scene Detection
 
 PySceneDetect의 `ContentDetector`를 활용해 장면 전환을 감지합니다.
 
@@ -208,7 +213,7 @@ PySceneDetect의 `ContentDetector`를 활용해 장면 전환을 감지합니다
 - `threshold` 및 `min_scene_len` 설정
 - `save_images()`를 활용한 Keyframe 추출
 - 장면별 Keyframe 파일 저장
-- `scene.json` Manifest 생성
+- Scene Manifest 생성
 - Keyframe 이미지 크기 제한 설정
 - `frame_skip`을 통한 프레임 처리 간격 조정
 
@@ -225,7 +230,7 @@ storage/
         └── visual_analysis.json
 ```
 
-### Analysis Storage
+### 4.2 Analysis Storage
 
 분석 결과는 영상 ID를 기준으로 저장합니다.
 
@@ -259,6 +264,123 @@ storage/
 각 처리 결과는 Storage에 저장하고, 이후 Agent가 결과를 참조할 수 있도록 ID 기반으로 관리합니다.
 
 기존 분석 기능을 중복 구현하지 않고 Agent와 연결하는 것이 기본 원칙입니다.
+
+### 4.3 Multimodal Context Fusion
+
+서로 다른 분석 단계에서 생성된 데이터를 시간축을 기준으로 통합합니다.
+
+각 분석 결과를 개별적으로 LLM에 전달하는 대신, 영상의 Scene을 기준으로 Visual Analysis와 Audio Transcription을 연결해 일관된 영상 문맥을 구성합니다.
+
+관련 구현:
+
+```text
+backend/app/domains/video/context/
+├── schemas.py
+├── fusion.py
+└── builder.py
+```
+
+#### UnifiedVideoContext
+
+통합된 영상 문맥을 표현하는 핵심 데이터 모델입니다.
+
+주요 구성:
+
+| Model                 | Responsibility               |
+| --------------------- | ---------------------------- |
+| `UnifiedVideoContext` | 영상 전체의 통합 문맥        |
+| `VideoContextSegment` | Scene 단위의 시간축 문맥     |
+| `VisualContext`       | 장면의 시각적 분석 결과      |
+| `TranscriptContext`   | 음성 인식 및 Transcript 정보 |
+| `EvidenceReference`   | 분석 데이터의 출처 참조      |
+
+#### TemporalFusionEngine
+
+`TemporalFusionEngine`은 Scene Detection 결과를 기준 타임라인으로 사용합니다.
+
+주요 동작:
+
+1. Scene Detection 결과를 기준으로 타임라인 구성
+2. Scene 번호를 기준으로 Visual Analysis 연결
+3. 시간 구간의 겹침을 기준으로 Transcript 연결
+4. Visual Tags, Objects, Actions를 통합한 Semantic Tags 구성
+5. 분석 데이터의 출처를 Evidence Reference로 기록
+
+Transcript는 다음과 같은 시간 구간 겹침 조건으로 Scene에 연결합니다.
+
+```python
+segment_start < scene_end and segment_end > scene_start
+```
+
+하나의 Transcript가 여러 Scene과 겹치는 경우 각 Scene에 연결될 수 있습니다. 현재 버전에서는 원본 Transcript의 시간 정보를 유지합니다.
+
+#### UnifiedContextBuilder
+
+`UnifiedContextBuilder`는 Storage에 저장된 분석 결과를 읽어 통합 문맥을 생성합니다.
+
+입력 파일:
+
+- `metadata.json`
+- `scenes.json`
+- `visual_analysis.json` (optional)
+- `transcription.json` (optional)
+
+필수 데이터와 선택 데이터를 구분해 일부 분석 결과가 없는 경우에도 통합 문맥을 생성할 수 있도록 구성합니다.
+
+### 4.4 Video Intelligence Analysis
+
+통합된 `UnifiedVideoContext`를 입력으로 사용해 영상의 의미와 주요 이벤트를 분석합니다.
+
+관련 구현:
+
+```text
+backend/app/domains/video/
+├── intelligence_analyzer.py
+└── schemas.py
+```
+
+기존의 개별 분석 결과를 조합하는 방식에서 벗어나, 시간축으로 정렬된 통합 문맥을 바탕으로 분석을 수행합니다.
+
+주요 분석 범위:
+
+- 영상의 주요 주제와 전체 요약
+- 시간에 따른 주요 이벤트
+- 시각적 요소 및 행동 분석
+- 오디오 및 Transcript 기반 정보 분석
+- 시각 정보와 오디오 정보 사이의 상관관계
+- 편집에 활용할 수 있는 주요 구간 식별
+
+#### Temporal Events
+
+분석 결과에는 시간 정보를 포함하는 `KeyEvent`를 사용합니다.
+
+주요 필드:
+
+| Field           | Description                   |
+| --------------- | ----------------------------- |
+| `title`         | 이벤트 제목                   |
+| `description`   | 이벤트 설명                   |
+| `start_seconds` | 이벤트 시작 시간              |
+| `end_seconds`   | 이벤트 종료 시간              |
+| `event_type`    | visual / audio / multimodal   |
+| `importance`    | 중요도 (1~5)                  |
+| `evidence_refs` | 이벤트를 뒷받침하는 근거 참조 |
+
+각 이벤트는 Evidence Reference를 통해 원본 Scene, Visual Analysis, Transcription 데이터와 연결됩니다.
+
+#### Temporal Event Validation
+
+분석 결과가 실제 영상 타임라인과 일치하는지 검증합니다.
+
+검증 항목:
+
+- 이벤트 시작 및 종료 시간의 유효성
+- 영상 길이 범위 내 이벤트 존재 여부
+- Scene 타임라인과의 시간 구간 겹침 여부
+- Evidence Reference 존재 여부
+- 참조한 Evidence가 실제 타임라인의 데이터와 연결되는지 여부
+
+분석 결과를 단순한 텍스트 요약으로만 관리하지 않고, 이후 편집 계획 생성에 활용할 수 있는 구조화된 데이터로 관리합니다.
 
 ---
 
@@ -307,7 +429,9 @@ async with resource_manager.media_slot():
     )
 ```
 
-이 구조의 목적은 다음과 같습니다.
+비동기 함수는 직접 `await`하고, 동기 함수는 필요한 경우 별도 스레드에서 실행합니다.
+
+이 구조의 목적:
 
 - FastAPI 및 Async Runtime의 이벤트 루프 블로킹 방지
 - 작업 유형별 동시 실행 수 제한
@@ -612,16 +736,16 @@ AGENT_REGISTRY = {
 
 ### Agent Implementation Status
 
-| Agent          | Current Implementation                 |
-| -------------- | -------------------------------------- |
-| Video Analysis | 실제 VideoService 분석 파이프라인 연결 |
-| Video Editing  | Placeholder                            |
-| Content        | Placeholder                            |
-| Publishing     | Placeholder                            |
+| Agent          | Current Implementation                     |
+| -------------- | ------------------------------------------ |
+| Video Analysis | 실제 VideoService 분석 파이프라인 연결     |
+| Video Editing  | Editing Planner 도메인 구현, Agent 연결 전 |
+| Content        | Placeholder                                |
+| Publishing     | Placeholder                                |
 
-Video Analysis Agent는 기존 `VideoService.analyze_video_async()`를 호출해 분석을 수행합니다.
+Video Analysis Agent는 기존 VideoService 분석 파이프라인을 재사용합니다.
 
-기존 Scene Detection, Audio Extraction, Transcription, Visual Analysis 및 Intelligence Analysis를 재사용하며, Agent 내부에 동일한 기능을 중복 구현하지 않습니다.
+기존 Scene Detection, Audio Extraction, Transcription, Visual Analysis, Context Fusion 및 Intelligence Analysis를 중복 구현하지 않습니다.
 
 ### AgentExecutionResult
 
@@ -652,7 +776,153 @@ Agent 실행 결과는 `GraphState.agent_results`에 누적합니다.
 
 ---
 
-## 11. Graph Builder & Router
+## 11. AI Editing Planner
+
+통합된 영상 문맥과 Intelligence Analysis 결과를 기반으로 편집 계획을 생성하는 도메인입니다.
+
+관련 구현:
+
+```text
+backend/app/domains/video/editing/
+├── __init__.py
+├── schemas.py
+├── strategies.py
+├── planner.py
+└── validator.py
+```
+
+현재 Editing Planner는 LangGraph Agent와 독립적으로 실행할 수 있는 도메인 로직으로 구현되어 있습니다.
+
+### 11.1 Editing Plan Schema
+
+편집 결과를 직접 생성하는 대신, 편집 작업을 구조화된 명세로 표현합니다.
+
+주요 모델:
+
+| Model                | Responsibility            |
+| -------------------- | ------------------------- |
+| `EditingInstruction` | 구간에 적용할 편집 지시   |
+| `EditingSegment`     | 원본 영상에서 선택한 구간 |
+| `EditingPlan`        | 전체 편집 계획            |
+
+#### EditingInstruction
+
+지원하는 Instruction Type:
+
+```python
+InstructionType = Literal[
+    "cut",
+    "caption",
+    "highlight",
+    "transition",
+    "audio",
+    "effect",
+]
+```
+
+각 지시는 시작 시간, 종료 시간, 설명 및 parameters를 포함합니다.
+
+#### EditingSegment
+
+주요 필드:
+
+- `segment_id`
+- `source_start_seconds`
+- `source_end_seconds`
+- `sequence_order`
+- `title`
+- `description`
+- `related_event_titles`
+- `selection_reason`
+- `instructions`
+
+#### EditingPlan
+
+주요 필드:
+
+- `video_id`
+- `editing_format`
+- `title`
+- `overall_strategy`
+- `target_duration_seconds`
+- `segments`
+
+### 11.2 Editing Strategy
+
+편집 목적에 따라 서로 다른 전략을 사용합니다.
+
+현재 지원하는 Format:
+
+| Format      | Target Duration | Strategy                         |
+| ----------- | --------------: | -------------------------------- |
+| `shorts`    |         15~60초 | Hook 및 주요 Highlight 우선      |
+| `long_form` |      300~1200초 | 원본 Narrative 및 시간 순서 보존 |
+| `highlight` |        30~180초 | 주요 이벤트 중심 구성            |
+
+전략별 설정:
+
+- `target_duration_min`
+- `target_duration_max`
+- `prioritize_hook`
+- `preserve_narrative`
+- `prioritize_highlights`
+- `allow_reordering`
+- `remove_silence`
+- `max_segment_duration`
+- `caption_density`
+
+전략은 `get_editing_strategy()`를 통해 가져옵니다.
+
+### 11.3 EditingPlanner
+
+`EditingPlanner`는 Intelligence Analysis에서 생성한 Temporal Events를 입력받아 편집 구간을 구성합니다.
+
+기본 처리 흐름:
+
+1. Editing Format에 해당하는 Strategy 선택
+2. Temporal Events 선택
+3. Event와 Scene Timeline의 시간 구간 매칭
+4. Scene 범위 내에서 편집 구간 생성
+5. 최대 Segment Duration 제한 적용
+6. Highlight 및 Caption Instruction 생성
+7. Narrative 보존 전략에 따라 시간 순서 정렬
+8. EditingPlan 생성
+
+현재 구현은 이벤트와 겹치는 Scene을 기준으로 편집 구간을 구성합니다.
+
+### 11.4 EditingPlanValidator
+
+생성된 편집 계획이 유효한지 별도로 검증합니다.
+
+검증 항목:
+
+- EditingPlan과 VideoContext의 영상 ID 일치 여부
+- Segment의 영상 길이 초과 여부
+- Segment 시작 및 종료 시간의 유효성
+- Sequence Order의 연속성
+- Instruction이 해당 Segment 범위 안에 존재하는지 여부
+- Target Duration과 실제 Segment 길이 합계의 일치 여부
+
+Planner와 Validator를 분리해 편집 계획 생성 로직과 명세 검증 로직의 책임을 구분합니다.
+
+### 11.5 Current Limitations
+
+현재 Editing Planner는 편집 계획을 구조화된 데이터로 생성하고 검증하는 단계입니다.
+
+다음 기능은 아직 연결 또는 구현이 필요합니다.
+
+- LangGraph Video Editing Agent와 Planner 연결
+- Hook Selection 및 이벤트 우선순위 전략 고도화
+- 여러 Scene에 걸친 이벤트 처리
+- 실제 Clip Ordering 및 Timeline 변환
+- Audio / Video Synchronization
+- FFmpeg 기반 실제 영상 편집 및 렌더링
+
+**Editing Plan 생성은 실제 영상 파일을 자르거나 렌더링하는 작업과 구분됩니다.**
+
+---
+
+## 12. Graph Builder & Router
 
 파일:
 
@@ -697,7 +967,7 @@ Studio 실행과 실제 영상 분석 테스트는 별도로 검증해야 합니
 
 ---
 
-## 12. Error Handling & Execution Reliability
+## 13. Error Handling & Execution Reliability
 
 현재 VideoService의 비동기 분석 파이프라인에는 단계별 오류 기록이 적용되어 있습니다.
 
@@ -755,9 +1025,9 @@ storage/
 
 ---
 
-## 13. Current Project Structure
+## 14. Current Project Structure
 
-현재 대화에서 확인된 주요 파일과 구현 대상입니다.
+현재 확인된 주요 파일과 구현 영역입니다.
 
 ```text
 ai-video-platform/
@@ -793,9 +1063,20 @@ ai-video-platform/
 │       │
 │       ├── domains/
 │       │   └── video/
+│       │       ├── context/
+│       │       │   ├── schemas.py
+│       │       │   ├── fusion.py
+│       │       │   └── builder.py
+│       │       │
+│       │       ├── editing/
+│       │       │   ├── __init__.py
+│       │       │   ├── schemas.py
+│       │       │   ├── strategies.py
+│       │       │   ├── planner.py
+│       │       │   └── validator.py
+│       │       │
 │       │       ├── audio_extractor.py
 │       │       ├── audio_transcriber.py
-│       │       ├── context_builder.py
 │       │       ├── intelligence_analyzer.py
 │       │       ├── scene_detector.py
 │       │       ├── schemas.py
@@ -807,19 +1088,22 @@ ai-video-platform/
 │           └── vision/
 │
 ├── tests/
-│   └── core/
-│       └── test_graph_builder.py
+│   ├── core/
+│   └── domains/
+│       └── video/
+│           ├── context/
+│           └── editing/
 │
 ├── langgraph.json
 ├── pyproject.toml
 └── README.md
 ```
 
-위 구조는 현재 확인된 주요 파일 중심이며, 전체 디렉터리 구조를 의미하지는 않습니다.
+위 구조는 주요 구현 영역을 설명하기 위한 구조이며, 전체 디렉터리 구조를 의미하지는 않습니다.
 
 ---
 
-## 14. Testing
+## 15. Testing
 
 테스트는 pytest와 pytest-asyncio 기반으로 작성합니다.
 
@@ -845,33 +1129,41 @@ class FakeDecisionProvider:
         )
 ```
 
-### Current Test Cases
+### Test Coverage
 
-`tests/core/test_graph_builder.py`
-
-주요 검증 범위:
-
-| Test Area             | Purpose                          |
-| --------------------- | -------------------------------- |
-| Supervisor Execution  | 요청 분석 및 실행 계획 생성 검증 |
-| Agent Execution Order | Agent 실행 순서 검증             |
-| Agent Status          | 실행 상태 갱신 검증              |
-| Agent Failure         | Agent 실패 처리 검증             |
-| Multi-Agent Flow      | 여러 Agent의 순차 실행 검증      |
-| Dependency Injection  | Fake Agent 및 Provider 주입 검증 |
+| Test Area              | Purpose                                    |
+| ---------------------- | ------------------------------------------ |
+| Supervisor Execution   | 요청 분석 및 실행 계획 생성 검증           |
+| Agent Execution Order  | Agent 실행 순서 검증                       |
+| Agent Status           | 실행 상태 갱신 검증                        |
+| Agent Failure          | Agent 실패 처리 검증                       |
+| Multi-Agent Flow       | 여러 Agent의 순차 실행 검증                |
+| Dependency Injection   | Fake Agent 및 Provider 주입 검증           |
+| Context Fusion         | Scene, Visual, Transcript 시간축 통합 검증 |
+| Context Builder        | Storage 분석 데이터 로딩 및 통합 검증      |
+| Intelligence Analysis  | 통합 문맥 기반 분석 및 이벤트 검증         |
+| Editing Planner        | Temporal Event 기반 편집 계획 생성 검증    |
+| Editing Strategy       | Format별 편집 전략 적용 검증               |
+| Editing Plan Validator | 편집 구간 및 Instruction 유효성 검증       |
 
 ### Run Tests
 
 특정 테스트 실행:
 
 ```bash
-uv run pytest tests/core/test_graph_builder.py::test_graph_executes_agents_in_order -v
+uv run pytest tests/core/test_graph_builder.py -v
 ```
 
-Core 전체 테스트:
+Video Context 테스트:
 
 ```bash
-uv run pytest tests/core/ -v
+uv run pytest tests/domains/video/context/ -v
+```
+
+Editing Planner 테스트:
+
+```bash
+uv run pytest tests/domains/video/editing/ -v
 ```
 
 전체 테스트:
@@ -884,7 +1176,7 @@ uv run pytest -v
 
 ---
 
-## 15. Architecture Principles
+## 16. Architecture Principles
 
 개발 과정에서 다음 원칙을 유지합니다.
 
@@ -928,9 +1220,17 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 
 분석 및 Agent 실행 과정에서 단계별 상태, 결과 참조 및 오류를 추적할 수 있도록 설계합니다.
 
+### 9. Evidence-based Intelligence
+
+AI가 생성한 주요 이벤트와 분석 결과는 시간 정보 및 Evidence Reference를 통해 원본 분석 데이터와 연결합니다.
+
+### 10. Structured Editing Specification
+
+AI가 생성하는 편집 결과는 자연어 설명만으로 관리하지 않고, 시간 구간과 Instruction을 포함하는 구조화된 Editing Plan으로 관리합니다.
+
 ---
 
-## 16. Development Roadmap
+## 17. Development Roadmap
 
 ### Phase 1. Core Architecture & Orchestration
 
@@ -965,7 +1265,7 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 ### Phase 2. Agent Implementation
 
 - [x] Video Analysis Agent 기본 연결
-- [ ] Video Editing Agent
+- [ ] Video Editing Agent와 Editing Planner 연결
 - [ ] Content Agent
 - [ ] Publishing Agent
 - [ ] Agent별 Service / Tool 연결
@@ -974,33 +1274,52 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 ### Phase 3. Execution Reliability
 
 - [x] 분석 단계별 오류 기록
+- [x] 실행 로그 및 추적
+- [x] LangGraph Checkpointer
 - [ ] Agent 실패 처리 정책 고도화
 - [ ] 재시도 정책
 - [ ] Timeout 처리 및 단계별 제한
-- [x] 실행 로그 및 추적
-- [x] LangGraph Checkpointer
 - [ ] 중단된 작업 복구
 - [ ] 사용자 승인 및 재개 처리
 - [ ] 분석 단계별 진행 상태 저장
-- [ ] 실제 영상 기반 통합 테스트
+- [ ] 실제 영상 기반 전체 Workflow 통합 테스트
 
-### Phase 4. Editing & Timeline
+### Phase 4. Multimodal Intelligence & Editing
+
+- [x] Scene Detection 기반 Timeline 데이터 구성
+- [x] Visual Analysis 및 Transcript 시간축 통합
+- [x] UnifiedVideoContext Schema
+- [x] TemporalFusionEngine
+- [x] UnifiedContextBuilder
+- [x] Video Intelligence Analysis
+- [x] Temporal Event Schema
+- [x] Evidence Reference 기반 이벤트 검증
+- [x] Editing Plan Schema
+- [x] Format별 Editing Strategy
+- [x] EditingPlanner 기본 구현
+- [x] EditingPlanValidator
+- [ ] Hook Selection 전략 고도화
+- [ ] Event Selection 전략 고도화
+- [ ] 여러 Scene에 걸친 Event 처리
+- [ ] Video Editing Agent 연결
+
+### Phase 5. Timeline & Editing
 
 - [x] Timeline Domain 설계
 - [x] 비파괴 편집 명세
-- [ ] Scene Selection
-- [ ] Clip Ordering
-- [ ] Audio / Video Synchronization
 - [x] Timeline Validation
 - [x] Timeline CRUD API
 - [x] Track 생성 및 관리
 - [x] Clip 추가 및 삭제
 - [x] Clip 이동 및 겹침 검증
 - [x] Scene Manifest 기반 Timeline 생성
+- [ ] AI Editing Plan → Timeline 변환
+- [ ] Scene Selection 고도화
+- [ ] Clip Ordering
+- [ ] Audio / Video Synchronization
 - [ ] Timeline 영속성 및 DB 저장
-- [ ] AI 기반 편집 계획 생성
 
-### Phase 5. Rendering & Export
+### Phase 6. Rendering & Export
 
 - [ ] FFmpeg Rendering Pipeline
 - [ ] Render Job 관리
@@ -1009,7 +1328,7 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 - [ ] Export Presets
 - [ ] Shorts / Reels / TikTok 포맷 지원
 
-### Phase 6. Frontend Editor
+### Phase 7. Frontend Editor
 
 - [ ] 프로젝트 대시보드
 - [ ] 영상 업로드 UI
@@ -1020,7 +1339,7 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 - [ ] Rendering Progress
 - [ ] Export UI
 
-### Phase 7. Publishing
+### Phase 8. Publishing
 
 - [ ] 플랫폼별 메타데이터 생성
 - [ ] YouTube 연동
@@ -1030,51 +1349,93 @@ DB 및 Storage에 저장한 데이터를 ID로 참조합니다.
 
 ---
 
-## 17. Current Development Status
+## 18. Current Development Status
 
-현재 프로젝트는 **Core Architecture 및 Video Analysis Pipeline의 기반 구현을 마치고, 실행 안정성과 실제 분석 성능을 검증해야 하는 단계**입니다.
+현재 프로젝트는 **Core Architecture 및 Video Analysis Pipeline을 기반으로 Multimodal Context Fusion, Video Intelligence Analysis, AI Editing Planner까지 구현한 단계**입니다.
 
 ### Implemented
+
+#### Core Architecture
 
 - LangGraph 기반 Supervisor 및 Agent Orchestration
 - DecisionProvider 추상화 및 Ollama 연동
 - Agent Registry 및 Dependency Injection
-- Video Analysis Agent와 기존 VideoService 연결
-- Scene / Audio / Visual / Intelligence 분석 구성
+- Agent 실행 상태 관리
 - ResourceManager 기반 동시성 제어
 - AnalysisCache 및 원자적 캐시 파일 저장
-- Scene Detection 캐싱 및 Keyframe 추출 개선
 - 비동기 분석 파이프라인
 - 단계별 오류 기록
 
-### Not Yet Verified / Implemented
+#### Video Analysis & Intelligence
 
-- 실제 영상 기준 전체 분석 시간 측정
-- CPU / Memory 사용량 측정
-- Cache Hit에 따른 성능 개선 수치
-- 장시간 영상에서의 Scene Detection 정확도
-- LangGraph Studio를 통한 실제 영상 분석 실행 검증
-- Audio Cache 저장 경로 및 전체 캐시 동작 검증
-- 자동 재시도 및 중단 작업 복구
-- Timeline 기반 편집 기능
-- 실제 렌더링 및 Export
+- Metadata Extraction
+- Scene Detection
+- Keyframe Extraction
+- Audio Extraction
+- Audio Transcription
+- Visual Analysis
+- UnifiedVideoContext
+- TemporalFusionEngine
+- UnifiedContextBuilder
+- Video Intelligence Analysis
+- Temporal Event 및 Evidence Reference
+- Temporal Event Validation
 
-성능 최적화 여부는 코드 적용만으로 판단하지 않고, 동일한 영상과 동일한 실행 환경에서 측정한 결과를 기준으로 판단합니다.
+#### Editing Domain
+
+- Editing Plan Schema
+- Editing Segment 및 Instruction Schema
+- Format별 Editing Strategy
+- EditingPlanner
+- EditingPlanValidator
+- Planner 및 Validator 테스트
+
+#### Existing Timeline Domain
+
+- Timeline Domain 설계
+- 비파괴 편집 명세
+- Timeline Validation
+- Timeline CRUD API
+- Track 생성 및 관리
+- Clip 추가 및 삭제
+- Clip 이동 및 겹침 검증
+- Scene Manifest 기반 Timeline 생성
+
+### Not Yet Implemented / Connected
+
+- Hook Selection 및 Event Selection 고도화
+- 여러 Scene에 걸친 Event 처리
+- LangGraph Video Editing Agent와 Editing Planner 연결
+- Editing Plan을 실제 Timeline으로 변환하는 과정
+- AI 기반 Clip Ordering
+- Audio / Video Synchronization
+- Timeline 영속성 및 DB 저장
+- FFmpeg 기반 실제 영상 편집 및 렌더링
+- Rendering Job 및 Progress Tracking
+- Frontend Timeline Editor
+- 플랫폼별 Publishing
+
+### Verification Notes
+
+현재 Context Fusion, Context Builder, Video Intelligence Analysis 및 Editing Planner 영역은 관련 테스트를 통해 개별 로직을 검증하고 있습니다.
+
+다만 단위 테스트와 통합 테스트의 통과가 실제 영상 전체 Workflow의 정상 동작이나 렌더링 품질까지 보장하는 것은 아닙니다.
+
+실제 영상 기반의 전체 실행 시간, 메모리 사용량, 분석 정확도 및 편집 결과 품질은 별도로 측정해야 합니다.
 
 ---
 
-## 18. Development Direction
+## 19. Development Direction
 
 현재 우선순위는 다음과 같습니다.
 
-1. 실제 영상 하나를 대상으로 전체 분석 파이프라인 실행
-2. 분석 단계별 실행 시간 및 병목 측정
-3. CPU / Memory 사용량 측정
-4. Cache Miss와 Cache Hit 실행 시간 비교
-5. 분석 결과 파일 및 오류 기록 검증
-6. LangGraph Studio에서 Supervisor 및 Video Analysis Agent 실행 검증
-7. Agent 실패 및 재시도 정책 구현
-8. Video Editing Agent 구현
-9. Timeline Domain 설계 및 AI 편집 계획 생성
+1. Editing Planner의 Hook Selection 및 Event Selection 고도화
+2. 여러 Scene에 걸친 Temporal Event 처리
+3. Video Editing Agent와 Editing Planner 연결
+4. Editing Plan을 기존 Timeline Domain의 명세로 변환
+5. Timeline Validation과 편집 계획 검증 연결
+6. FFmpeg Rendering Pipeline 설계 및 구현
+7. 실제 영상 기반 전체 Workflow 통합 테스트
+8. 렌더링 시간 및 결과 품질 검증
 
-**최종 목표는 사용자가 영상과 자연어 요청을 입력하면, AI가 원본 영상의 분석 결과를 활용해 편집 계획을 생성하고, Timeline을 구성한 뒤 실제 편집 및 렌더링까지 수행하는 통합 영상 제작 환경을 만드는 것입니다.**
+**최종 목표는 사용자가 영상과 자연어 요청을 입력하면, AI가 원본 영상의 시각 및 오디오 정보를 통합 분석하고, 주요 이벤트를 식별한 뒤, 편집 계획과 Timeline을 구성하고, 최종 영상 렌더링 및 게시까지 수행하는 통합 영상 제작 환경을 만드는 것입니다.**
