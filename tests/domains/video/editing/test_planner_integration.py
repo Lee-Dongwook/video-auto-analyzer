@@ -1,4 +1,5 @@
 from dataclasses import replace
+import pytest
 
 from app.domains.video.context.schemas import (
     EvidenceReference,
@@ -8,7 +9,7 @@ from app.domains.video.context.schemas import (
 )
 from app.domains.video.editing.planner import EditingPlanner
 from app.domains.video.editing.validator import EditingPlanValidator
-from app.domains.video.editing.strategies import get_editing_strategy
+from app.domains.video.editing.strategies import get_editing_strategy, EditingStrategy
 from app.domains.video.schemas import (
     KeyEvent,
     KeyEventEvidence,
@@ -424,3 +425,49 @@ def test_build_segments_assigns_unique_ids_and_sequence_orders():
     assert [
         segment.sequence_order for segment in segments
     ] == list(range(len(segments)))
+
+
+@pytest.mark.parametrize(
+    "density",
+    ["low", "medium", "high"],
+)
+def test_build_instructions_always_includes_caption(density):
+    planner = EditingPlanner()
+
+    event = KeyEvent(
+        title="Test Event",
+        description="Test description",
+        start_seconds=0.0,
+        end_seconds=5.0,
+        event_type="visual",
+        importance=4,
+        evidence_refs=[],
+    )
+
+    strategy = EditingStrategy(
+        editing_format="shorts",
+        target_duration_min=15,
+        target_duration_max=60,
+        prioritize_hook=True,
+        preserve_narrative=False,
+        prioritize_highlights=True,
+        allow_reordering=True,
+        remove_silence=True,
+        max_segment_duration=8,
+        caption_density=density,
+    )
+
+    instructions = planner._build_instructions(
+        event=event,
+        start=0.0,
+        end=5.0,
+        strategy=strategy,
+    )
+
+    caption_instruction = next(
+        instruction
+        for instruction in instructions
+        if instruction.instruction_type == "caption"
+    )
+
+    assert caption_instruction.parameters["density"] == density

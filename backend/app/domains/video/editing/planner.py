@@ -331,8 +331,8 @@ class EditingPlanner:
             )
         ]
 
-        if strategy.caption_density != "low":
-            instructions.append(
+    
+        instructions.append(
                 EditingInstruction(
                     instruction_type="caption",
                     description="Add captions for this segment.",
