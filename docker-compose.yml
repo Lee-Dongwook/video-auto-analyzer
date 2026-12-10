@@ -8,4 +8,27 @@ services:
       - .env
     volumes:
       - ./app:/app/app
+      - video_storage:/app/storage
+    depends_on:
+      reids:
+        condition: service_healthy
     restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai-video-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+  
+  worker-rendering:
+    build: .
+    container_name: ai-video-rendering-worker
+    command: celery -A app.infrastructure.queue.celery_app:celery_app worker -Q rendering --loglevel=INFO
+    
