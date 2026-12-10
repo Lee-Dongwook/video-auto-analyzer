@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from app.domains.video.context.schemas import (
     EvidenceReference,
     UnifiedVideoContext,
@@ -234,6 +236,7 @@ def test_hook_selection_prefers_earlier_event_when_importance_is_equal():
     )
 
     assert selected_events[0].title == "Earlier Event"
+    assert hook_event.title == "Earlier Event"
 
 
 def test_hook_selection_prefers_earlier_event_when_importance_is_equal():
@@ -273,9 +276,151 @@ def test_hook_selection_prefers_earlier_event_when_importance_is_equal():
     planner = EditingPlanner()
     strategy = get_editing_strategy("shorts")
 
-    selected_events = planner._select_events(
+    selected_events, hook_event = planner._select_events(
         intelligence=intelligence,
         strategy=strategy,
     )
 
     assert selected_events[0].title == "Earlier Event"
+    assert hook_event.title == "Earlier Event"
+
+def test_select_events_removes_overlapping_duplicates():
+    planner = EditingPlanner()
+
+    intelligence = create_intelligence()
+    events = intelligence.temporal_events
+
+    # 첫 번째 이벤트와 대부분 겹치는 중복 이벤트 추가
+    duplicate = events[0].model_copy(
+        update={
+            "title": "Duplicate Introduction",
+            "start_seconds": 1.5,
+            "end_seconds": 4.5,
+            "importance": 1,
+        }
+    )
+    intelligence.temporal_events = [*events, duplicate]
+
+    strategy = get_editing_strategy("shorts")
+    selected_events, _ = planner._select_events(
+        intelligence,
+        strategy,
+    )
+
+
+    assert all(
+        event.title != "Duplicate Introduction"
+        for event in selected_events
+    )
+
+
+def test_select_events_respects_maximum_duration():
+    planner = EditingPlanner()
+
+    intelligence = create_intelligence()
+    strategy = replace(
+        get_editing_strategy("shorts"),
+        target_duration_max=10,
+    )
+
+    selected_events, _ = planner._select_events(
+        intelligence,
+        strategy,
+    )
+
+    total_duration = sum(
+        event.end_seconds - event.start_seconds
+        for event in selected_events
+    )
+
+    assert total_duration <= strategy.target_duration_max
+
+
+def test_select_events_does_not_mutate_original_order():
+    planner = EditingPlanner()
+
+    intelligence = create_intelligence()
+    original_titles = [
+        event.title for event in intelligence.temporal_events
+    ]
+
+    planner._select_events(
+        intelligence,
+        get_editing_strategy("shorts"),
+    )
+
+    assert [
+        event.title for event in intelligence.temporal_events
+    ] == original_titles
+
+
+def test_build_segments_splits_event_across_multiple_scenes():
+    planner = EditingPlanner()
+
+    video_context = create_video_context()
+    intelligence = create_intelligence()
+    strategy = get_editing_strategy("shorts")
+
+    event = intelligence.temporal_events[0].model_copy(
+        update={
+            "start_seconds": 8,
+            "end_seconds": 15,
+        }
+    )
+
+    segments = planner._build_segments(
+        video_context,
+        [event],
+        strategy,
+    )
+
+    assert len(segments) == 2
+
+    assert segments[0].source_start_seconds == 8
+    assert segments[0].source_end_seconds == 10
+
+    assert segments[1].source_start_seconds == 10
+    assert segments[1].source_end_seconds == 15
+
+
+def test_build_segments_never_exceeds_scene_boundaries():
+    planner = EditingPlanner()
+
+    video_context = create_video_context()
+    intelligence = create_intelligence()
+    strategy = get_editing_strategy("shorts")
+
+    segments = planner._build_segments(
+        video_context,
+        intelligence.temporal_events,
+        strategy,
+    )
+
+    for segment in segments:
+        assert any(
+            segment.source_start_seconds >= scene.start_seconds
+            and segment.source_end_seconds <= scene.end_seconds
+            for scene in video_context.timeline
+        )
+
+
+def test_build_segments_assigns_unique_ids_and_sequence_orders():
+    planner = EditingPlanner()
+
+    video_context = create_video_context()
+    intelligence = create_intelligence()
+    strategy = get_editing_strategy("shorts")
+
+    segments = planner._build_segments(
+        video_context,
+        intelligence.temporal_events,
+        strategy,
+    )
+
+    assert len({
+        segment.segment_id for segment in segments
+    }) == len(segments)
+
+    assert [
+        segment.sequence_order for segment in segments
+    ] == list(range(len(segments)))

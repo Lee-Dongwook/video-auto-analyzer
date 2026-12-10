@@ -18,7 +18,7 @@ class EditingPlanner:
     def _select_hook_event(self, events: list):
         if not events:
             return None
-        
+
         return max(
             events,
             key=lambda event: (
@@ -26,16 +26,15 @@ class EditingPlanner:
                 -event.start_seconds,
             ),
         )
-    
+
     def _get_event_duration(self, event) -> float:
         return event.end_seconds - event.start_seconds
-    
+
     def _get_overlap_ratio(self, event_a, event_b) -> float:
         overlap_start = max(
             event_a.start_seconds,
             event_b.start_seconds,
         )
-
         overlap_end = min(
             event_a.end_seconds,
             event_b.end_seconds,
@@ -53,17 +52,30 @@ class EditingPlanner:
 
         if shorter_duration <= 0:
             return 0.0
-        
+
         return overlap_duration / shorter_duration
-    
-    def _remove_overlapping_events(self, events: list) -> list:
-        candidates = sorted(
-            events,
-            key=lambda event: (
-                -event.importance,
-                event.start_seconds,
-            ),
-        )
+
+    def _remove_overlapping_events(
+        self,
+        events: list,
+        strategy: EditingStrategy,
+    ) -> list:
+        if strategy.preserve_narrative:
+            candidates = sorted(
+                events,
+                key=lambda event: (
+                    event.start_seconds,
+                    -event.importance,
+                ),
+            )
+        else:
+            candidates = sorted(
+                events,
+                key=lambda event: (
+                    -event.importance,
+                    event.start_seconds,
+                ),
+            )
 
         selected = []
 
@@ -75,9 +87,9 @@ class EditingPlanner:
 
             if not is_duplicate:
                 selected.append(candidate)
-        
+
         return selected
-    
+
     def _select_events_within_duration(
         self,
         events: list,
@@ -92,24 +104,27 @@ class EditingPlanner:
         if hook_event is not None:
             hook_duration = self._get_event_duration(hook_event)
 
-            if hook_duration <= max_duration:
+            if 0 < hook_duration <= max_duration:
                 selected.append(hook_event)
                 total_duration += hook_duration
-        
+
         for event in events:
             if event is hook_event:
                 continue
-                
+
             event_duration = self._get_event_duration(event)
+
+            if event_duration <= 0:
+                continue
 
             if total_duration + event_duration > max_duration:
                 continue
 
             selected.append(event)
             total_duration += event_duration
-        
+
         return selected
-    
+
     def _order_selected_events(
         self,
         events: list,
@@ -126,7 +141,7 @@ class EditingPlanner:
                 events,
                 key=lambda event: event.start_seconds,
             )
-        
+
         remaining_events = [
             event
             for event in events
@@ -135,7 +150,7 @@ class EditingPlanner:
 
         if strategy.prioritize_highlights:
             remaining_events.sort(
-                key=lambda event:(
+                key=lambda event: (
                     -event.importance,
                     event.start_seconds,
                 )
@@ -144,130 +159,152 @@ class EditingPlanner:
             remaining_events.sort(
                 key=lambda event: event.start_seconds
             )
-        
+
         if hook_event is not None and hook_event in events:
             return [hook_event, *remaining_events]
-        
+
         return remaining_events
 
     def _select_events(
         self,
         intelligence: VideoIntelligenceResponse,
         strategy: EditingStrategy,
-    ) -> list:
+    ) -> tuple[list, object | None]:
         events = list(intelligence.temporal_events)
-        
-        if not events:
-            return []
-        
-        candidates = self._remove_overlapping_events(events)
 
-        hook_event = None
-        
+        if not events:
+            return [], None
+
+        candidates = self._remove_overlapping_events(
+            events=events,
+            strategy=strategy,
+        )
+
         can_reorder = (
             strategy.allow_reordering
             and not strategy.preserve_narrative
         )
 
+        hook_event = None
+
         if strategy.prioritize_hook and can_reorder:
             hook_event = self._select_hook_event(candidates)
-        
+
         selected_events = self._select_events_within_duration(
             events=candidates,
             strategy=strategy,
             hook_event=hook_event,
         )
 
-        return self._order_selected_events(
+        # 최대 길이 제한으로 Hook이 제외된 경우 실제 Hook 정보도 제거한다.
+        if hook_event not in selected_events:
+            hook_event = None
+
+        ordered_events = self._order_selected_events(
             events=selected_events,
             strategy=strategy,
             hook_event=hook_event,
         )
+
+        return ordered_events, hook_event
 
     def _build_segments(
         self,
         video_context: UnifiedVideoContext,
         selected_events: list,
         strategy: EditingStrategy,
+        hook_event=None,
     ) -> list[EditingSegment]:
         segments = []
 
-        for index, event in enumerate(selected_events):
-            matching_scene = next(
-                (
-                    scene
-                    for scene in video_context.timeline
-                    if (
-                        event.start_seconds < scene.end_seconds
-                        and event.end_seconds > scene.start_seconds
-                    )
-                ),
-                None,
-            )
+        for event in selected_events:
+            matching_scenes = [
+                scene
+                for scene in video_context.timeline
+                if (
+                    event.start_seconds < scene.end_seconds
+                    and event.end_seconds > scene.start_seconds
+                )
+            ]
 
-
-            if matching_scene is None:
-                continue
-
-            start = max(
-                event.start_seconds,
-                matching_scene.start_seconds,
-            )
-
-            end = min(
-                event.end_seconds,
-                matching_scene.end_seconds,
-            )
-
-
-            if end <= start:
-                continue
-
-            if strategy.max_segment_duration is not None:
+            for scene in matching_scenes:
+                start = max(
+                    event.start_seconds,
+                    scene.start_seconds,
+                )
                 end = min(
-                    end,
-                    start + strategy.max_segment_duration,
+                    event.end_seconds,
+                    scene.end_seconds,
                 )
 
-            
-            instructions = self._build_instructions(
-                event=event,
-                start=start,
-                end=end,
-                strategy=strategy,
-            )
+                if end <= start:
+                    continue
 
-            segments.append(
-                EditingSegment(
-                    segment_id=f"segment-{len(segments) + 1}",
-                    source_start_seconds=start,
-                    source_end_seconds=end,
-                    sequence_order=len(segments),
-                    title=event.title,
-                    description=event.description,
-                    related_event_titles=[event.title],
-                    selection_reason=(
-                        "Selected as the opening hook based on event importance"
-                        if strategy.prioritize_hook and index == 0
-                        else (
-                            f"Selected based on event importance "
-                            f"({event.importance} / 5)"
+                # Scene 경계를 유지하면서 최대 Segment 길이 단위로 분할한다.
+                max_segment_duration = strategy.max_segment_duration
+
+                if max_segment_duration is None:
+                    max_segment_duration = end - start
+
+                if max_segment_duration <= 0:
+                    continue
+
+                cursor = start
+
+                while cursor < end:
+                    segment_end = min(
+                        cursor + max_segment_duration,
+                        end,
+                    )
+
+                    if segment_end <= cursor:
+                        break
+
+                    instructions = self._build_instructions(
+                        event=event,
+                        start=cursor,
+                        end=segment_end,
+                        strategy=strategy,
+                    )
+
+                    segments.append(
+                        EditingSegment(
+                            segment_id=f"segment-{len(segments) + 1}",
+                            source_start_seconds=cursor,
+                            source_end_seconds=segment_end,
+                            sequence_order=len(segments),
+                            title=event.title,
+                            description=event.description,
+                            related_event_titles=[event.title],
+                            selection_reason=(
+                                "Selected as the opening hook based on event importance"
+                                if event is hook_event
+                                else (
+                                    f"Selected based on event importance "
+                                    f"({event.importance} / 5)"
+                                )
+                            ),
+                            instructions=instructions,
                         )
-                    ),
-                    instructions=instructions,
-                )
-            )
-        
+                    )
+
+                    cursor = segment_end
+
         if strategy.preserve_narrative:
             segments.sort(
-                key=lambda segment: segment.source_start_seconds
+                key=lambda segment: (
+                    segment.source_start_seconds,
+                    segment.source_end_seconds,
+                )
             )
 
+        # 최종 순서 기준으로 ID와 sequence_order를 다시 부여한다.
         for index, segment in enumerate(segments):
+            segment.segment_id = f"segment-{index + 1}"
             segment.sequence_order = index
-        
+
         return segments
-    
+
     def _build_instructions(
         self,
         event,
@@ -275,7 +312,7 @@ class EditingPlanner:
         end: float,
         strategy: EditingStrategy,
     ) -> list[EditingInstruction]:
-        
+
         instructions = [
             EditingInstruction(
                 instruction_type="highlight",
@@ -300,13 +337,13 @@ class EditingPlanner:
                     },
                 )
             )
+
         return instructions
-    
+
     def _describe_strategy(
         self,
         strategy: EditingStrategy,
     ) -> str:
-
         return (
             f"{strategy.editing_format} editing strategy: "
             f"prioritize_hook={strategy.prioritize_hook}, "
@@ -322,7 +359,7 @@ class EditingPlanner:
     ) -> EditingPlan:
         strategy = get_editing_strategy(editing_format)
 
-        selected_events = self._select_events(
+        selected_events, hook_event = self._select_events(
             intelligence=intelligence,
             strategy=strategy,
         )
@@ -331,6 +368,7 @@ class EditingPlanner:
             video_context=video_context,
             selected_events=selected_events,
             strategy=strategy,
+            hook_event=hook_event,
         )
 
         return EditingPlan(
