@@ -42,6 +42,9 @@ def valid_plan():
                         description="Highlight event",
                         start_seconds=2.0,
                         end_seconds=7.0,
+                        parameters={
+                            "importance": 4,
+                        },
                     )
                 ],
             )

@@ -17,6 +17,60 @@ InstructionType = Literal[
     "effect",
 ]
 
+class CutParameters(BaseModel):
+    operation: Literal["keep", "remove"] = "keep"
+    reason: str | None = None
+
+class CaptionParameters(BaseModel):
+    text: str | None = None
+    density: Literal["low","medium","high"] = "medium"
+    position: Literal["top", "center", "bottom"] = "bottom"
+    font_size: int = Field(default=32, gt=0)
+    style: Literal["default", "bold", "outline"] = "default"
+
+class HighlightParameters(BaseModel):
+    importance: int = Field(ge=1, le=5)
+    intensity: float = Field(default=1.0, ge=0.0, le=1.0)
+    style: Literal["subtle", "normal", "strong"] = "normal"
+
+class TransitionParameters(BaseModel):
+    transition_type: Literal[
+        "cut",
+        "fade",
+        "dissolve",
+        "wipe",
+    ] = "cut"
+    duration_seconds: float = Field(default=0.0, ge=0.0)
+
+
+class AudioParameters(BaseModel):
+    operation: Literal[
+        "volume",
+        "fade_in",
+        "fade_out",
+        "mute",
+    ] = "volume"
+    volume: float = Field(default=1.0, ge=0.0, le=2.0)
+    duration_seconds: float = Field(default=0.0, ge=0.0)
+
+class EffectParameters(BaseModel):
+    effect_type: Literal[
+        "speed",
+        "zoom",
+        "blur",
+    ]
+    speed: float = Field(default=1.0, gt=0.0, le=4.0)
+    intensity: float = Field(default=1.0, ge=0.0, le=1.0)
+
+
+PARAMETER_SCHEMAS = {
+    "cut": CutParameters,
+    "caption": CaptionParameters,
+    "highlight": HighlightParameters,
+    "transition": TransitionParameters,
+    "audio": AudioParameters,
+    "effect": EffectParameters,
+}
 
 class EditingInstruction(BaseModel):
     instruction_type: InstructionType
@@ -33,6 +87,10 @@ class EditingInstruction(BaseModel):
             raise ValueError(
                 "Instruction end time must be grater than start time."
             )
+        
+        parameter_schema = PARAMETER_SCHEMAS[self.instruction_type]
+
+        parameter_schema.model_validate(self.parameters)
         
         return self
 
@@ -64,6 +122,16 @@ class EditingSegment(BaseModel):
                 "Source end time must be greater than source start time"
             )
         
+        for instruction in self.instructions:
+            if (
+                instruction.start_seconds < self.source_start_seconds
+                or instruction.end_seconds > self.source_end_seconds
+            ):
+                raise ValueError(
+                    "Instruction must stay within its segment boundaries."
+                )
+
+        
         return self
 
 class EditingPlan(BaseModel):
@@ -91,5 +159,15 @@ class EditingPlan(BaseModel):
             raise ValueError(
                 "Editing segment sequence orders must be unique."
             )
+        
+        actual_duration = sum(
+            segment.source_end_seconds - segment.source_start_seconds
+            for segment in self.segments
+        )
 
+        if abs(actual_duration - self.target_duration_seconds) > 0.001:
+            raise ValueError(
+                "Target duration must match the total segment duration."
+            )
+            
         return self
