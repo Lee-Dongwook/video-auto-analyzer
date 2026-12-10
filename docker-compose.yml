@@ -26,9 +26,20 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
-  
+
   worker-rendering:
     build: .
     container_name: ai-video-rendering-worker
     command: celery -A app.infrastructure.queue.celery_app:celery_app worker -Q rendering --loglevel=INFO
-    
+    env_file:
+      - .env
+    volumes:
+      - video_storage:/app/storage
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  video_storage:
