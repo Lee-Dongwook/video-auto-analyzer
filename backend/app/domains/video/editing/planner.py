@@ -15,24 +15,41 @@ from app.domains.video.editing.strategies import (
 
 class EditingPlanner:
 
+    def _select_hook_event(self, events: list):
+        if not events:
+            return None
+        
+        return max(
+            events,
+            key=lambda event: (
+                event.importance,
+                -event.start_seconds,
+            ),
+        )
+
     def _select_events(
         self,
         intelligence: VideoIntelligenceResponse,
         strategy: EditingStrategy,
     ) -> list:
-        events = intelligence.temporal_events
+        events = list(intelligence.temporal_events)
         
         if not events:
             return []
+        
+        can_reorder = (
+            strategy.allow_reordering
+            and not strategy.preserve_narrative
+        )
+
+        if not can_reorder:
+            return sorted(
+                events,
+                key=lambda event: event.start_seconds,
+            )
 
         if strategy.prioritize_hook:
-            hook_event = max(
-                events,
-                key=lambda event: (
-                    event.importance,
-                    -event.start_seconds,
-                ),
-            )
+            hook_event = self._select_hook_event(events)
 
             remaining_events = [
                 event
@@ -47,6 +64,10 @@ class EditingPlanner:
                         event.start_seconds,
                     )
                 )
+            else:
+                remaining_events.sort(
+                    key=lambda event: event.start_seconds
+                )
             
             return [hook_event, *remaining_events]
         
@@ -55,7 +76,11 @@ class EditingPlanner:
                 key=lambda event: (
                     -event.importance,
                     event.start_seconds,
+               )
             )
+        else:
+            events.sort(
+                key=lambda event: event.start_seconds
             )
 
         return events
@@ -115,10 +140,10 @@ class EditingPlanner:
 
             segments.append(
                 EditingSegment(
-                    segment_id=f"segment-{index + 1}",
+                    segment_id=f"segment-{len(segments) + 1}",
                     source_start_seconds=start,
                     source_end_seconds=end,
-                    sequence_order=index,
+                    sequence_order=len(segments),
                     title=event.title,
                     description=event.description,
                     related_event_titles=[event.title],
