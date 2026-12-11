@@ -15,6 +15,12 @@ class JobStatus(StrEnum):
     FAILED = "failed"
     CANCELLED = "cancelled"
 
+class JobCreateResponse(BaseModel):
+    job_id: str
+    task_id: str
+    job_type: JobType
+    status: JobStatus
+
 class JobRecord(BaseModel):
     job_id: str
     task_id: str

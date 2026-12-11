@@ -5,6 +5,8 @@ from app.domains.execution.router import router as execution_router
 from app.domains.timeline.router import router as timeline_router
 from app.domains.video.router import router as video_router
 from app.api.routes.queue import router as queue_router
+from app.domains.jobs.router import router as jobs_router
+
 from fastapi import APIRouter
 
 api_router = APIRouter()
@@ -16,3 +18,4 @@ api_router.include_router(timeline_router)
 api_router.include_router(execution_router)
 api_router.include_router(chat_router)
 api_router.include_router(queue_router)
+api_router.include_router(jobs_router)
