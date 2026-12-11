@@ -114,3 +114,29 @@ class JobService:
 
         self.repository.save(job)
         return job
+    
+    def lists_jobs(self) -> list[JobRecord]:
+        return self.repository.list()
+
+    def cancel_job(self, job_id: str) -> JobRecord:
+        job = self.get_job(job_id)
+
+        if job.status not in {
+            JobStatus.QUEUED,
+            JobStatus.RUNNING,
+        }:
+            raise InvalidJobTransitionError(
+                f"Cannot cancel job with status {job.status}."
+            )
+        
+        from app.infrastructure.queue.celery_app import celery_app
+
+        celery_app.control.revoke(
+            job.task_id,
+            terminate=False,
+        )
+
+        return self.update_status(
+            job_id,
+            JobStatus.CANCELLED,
+        )

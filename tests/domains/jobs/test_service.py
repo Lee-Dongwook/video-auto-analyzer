@@ -112,3 +112,21 @@ def test_cannot_skip_running_state(job_service, created_job):
             created_job.job_id,
             JobStatus.SUCCEEDED,
         )
+
+def test_list_jobs(job_service):
+    first = job_service.create_job(
+        task_id="task-001",
+        job_type=JobType.RENDERING,
+    )
+    second = job_service.create_job(
+        task_id="task-002",
+        job_type=JobType.ANALYSIS,
+    )
+
+    jobs = job_service.list_jobs()
+
+    assert len(jobs) == 2
+    assert {job.job_id for job in jobs} == {
+        first.job_id,
+        second.job_id,
+    }

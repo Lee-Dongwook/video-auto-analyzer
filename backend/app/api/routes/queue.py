@@ -1,11 +1,15 @@
 from celery.result import AsyncResult
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from uuid import uuid4
 
 from app.domains.jobs.dependencies import get_job_service
 from app.domains.jobs.schemas import JobType
 from app.infrastructure.queue.celery_app import celery_app
 from app.infrastructure.queue.tasks.health import ping
+from app.domains.jobs.service import (
+    InvalidJobTransitionError,
+    JobNotFoundError,
+)
 
 router = APIRouter(prefix="/queue", tags=["Queue"])
 
@@ -49,6 +53,32 @@ def get_task_status(task_id: str):
 
     return response
 
+@router.get("/jobs")
+def list_jobs():
+    return get_job_service().list_jobs()
+
 @router.get("/jobs/{job_id}")
 def get_job(job_id: str):
-    return get_job_service().get_job(job_id)
+    try:
+        return get_job_service().get_job(job_id)
+    except JobNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post("/jobs/{job_id}/cancel")
+def cancel_job(job_id: str):
+    try:
+        return get_job_service().cancel_job(job_id)
+    except JobNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from exc
+    except InvalidJobTransitionError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc

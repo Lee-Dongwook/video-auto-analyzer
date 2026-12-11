@@ -32,3 +32,16 @@ class RedisJobRepository(JobRepository):
             return None
 
         return JobRecord.model_validate_json(payload)
+    
+    def list(self) -> list[JobRecord]:
+        jobs = []
+
+        for key in self.redis.scan_iter(
+            match=f"{self.key_prefix}:*"
+        ): 
+            payload = self.redis.get(key)
+
+            if payload is not None:
+                jobs.append(JobRecord.model_validate_json(payload))
+        
+        return jobs

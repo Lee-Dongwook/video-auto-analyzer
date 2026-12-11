@@ -9,6 +9,9 @@ class JobRepository(Protocol):
     
     def get(self, job_id: str) -> JobRecord | None:
         ...
+    
+    def list(self) -> list[JobRecord]:
+        ...
 
 class InMemoryJobRepository:
     def __init__(self):
@@ -27,3 +30,10 @@ class InMemoryJobRepository:
                 return None
             
             return job.model_copy(deep=True)
+    
+    def list(self) -> list[JobRecord]:
+        with self._lock:
+            return [
+                job.model_copy(deep=True)
+                for job in self._jobs.values()
+            ]
