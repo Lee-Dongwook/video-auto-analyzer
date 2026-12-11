@@ -22,6 +22,7 @@ from app.domains.video.intelligence_analyzer import (
 )
 from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
 from app.domains.video.visual_analyzer import VisualAnalyzer
+from app.domains.video.analysis.progress import AnalysisProgressReporter
 from fastapi import HTTPException, UploadFile
 
 logger = logging.getLogger(__name__)
@@ -44,6 +45,22 @@ audio_transcriber = AudioTranscriber()
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".webm"}
 MAX_FILE_SIZE = 500 * 1024 * 1024
 CHUNK_SIZE = 1024 * 1024
+
+def _report_progress(
+    self,
+    reporter: AnalysisProgressReporter | None,
+    stage: str,
+    progress: int,
+    message: str,
+) -> None:
+    if reporter is None:
+        return
+    
+    reporter.report(
+        stage=stage,
+        progress=progress,
+        message=message,
+    )
 
 def save_analysis_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -586,7 +603,7 @@ class VideoService:
 
         return result
 
-    def analyze_video(self, video_id: str) -> dict:
+    def analyze_video(self, video_id: str, progress_reporter: AnalysisProgressReporter | None = None,) -> dict:
         metadata = self.get_video_metadata(video_id)
 
         save_analysis_result(
@@ -611,10 +628,24 @@ class VideoService:
             f"analysis:{video_id}:scenes"
         )
 
+        self._report_progress(
+            progress_reporter,
+            stage="scene_detection",
+            progress=15,
+            message="Scene detection completed.",
+        )
+
         self.analyze_video_visuals(video_id)
 
         output_refs.append(
             f"analysis:{video_id}:visual"
+        )
+
+        self._report_progress(
+            progress_reporter,
+            stage="visual_analysis",
+            progress=40,
+            message="Visual analysis completed.",
         )
 
         if metadata["has_audio"]:
@@ -628,6 +659,13 @@ class VideoService:
 
         output_refs.append(
             f"analysis:{video_id}:intelligence"
+        )
+
+        self._report_progress(
+            progress_reporter,
+            stage="video_intelligence",
+            progress=100,
+            message="Video intelligence analysis completed.",
         )
 
         return self._build_analysis_result(
