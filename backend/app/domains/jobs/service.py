@@ -147,3 +147,35 @@ class JobService:
             job_id,
             JobStatus.CANCELLED,
         )
+   
+   def update_progess(
+        self,
+        job_id: str,
+        progress: int,
+   ) -> JobRecord:
+        if not 0 <= progress <= 100:
+            raise ValueError("Progress must be between 0 and 100.")
+        
+        updated_job = self.repository.update_progress(
+            job_id=job_id,
+            progress=progress,
+        )
+
+        if updated_job is not None:
+            return updated_job
+
+        job = self.get_job(job_id)
+
+        if job.status != JobStatus.RUNNING:
+            raise InvalidJobTransitionError(
+                f"Cannot update progress for job with status {job.status}."
+            )
+
+        if progress < job.progress:
+            raise InvalidJobTransitionError(
+                f"Progress cannot decrease from {job.progress} to {progress}."
+            )
+
+        raise InvalidJobTransitionError(
+            "Job progress could not be updated."
+        )

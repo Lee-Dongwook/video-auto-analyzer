@@ -2,7 +2,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import sessionmaker
 
 from app.domains.jobs.models import JobModel
-from app.domains.jobs.schemas import JobRecord, JobStatus
+from app.domains.jobs.schemas import JobRecord, JobStatus, JobType
 from app.infrastructure.database.session import get_session_factory
 
 class PostgresJobRepository:
@@ -92,6 +92,39 @@ class PostgresJobRepository:
                         ),
                     )
                     .values(**values)
+                )
+
+                result = session.execute(statement)
+
+                if result.rowCount != 1:
+                    return None
+                
+                model = session.scalar(
+                    select(JobModel).where(
+                        JobModel.job_id == job_id
+                    )
+                )
+
+                if model is None:
+                    return None
+                
+                return self._to_record(model)
+    
+    def update_progress(
+        self,
+        job_id: str,
+        progress: int,
+    ) -> JobRecord | None:
+        with self.session_factory() as session:
+            with session.begin():
+                statement = (
+                    update(JobModel)
+                    .where(
+                        JobModel.job_id == job_id,
+                        JobModel.status == JobStatus.RUNNING.value,
+                        JobModel.progress <= progress,
+                    )
+                    .values(progress=progress)
                 )
 
                 result = session.execute(statement)

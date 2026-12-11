@@ -145,3 +145,79 @@ def test_rejects_concurrent_invalid_transition(
             created_job.job_id,
             JobStatus.RUNNING,
         )
+
+def test_update_progress(job_service, created_job):
+    job_service.update_status(
+        created_job.job_id,
+        JobStatus.RUNNING,
+    )
+
+    job = job_service.update_progress(
+        created_job.job_id,
+        50,
+    )
+
+    assert job.progress == 50
+
+
+def test_progress_cannot_decrease(job_service, created_job):
+    job_service.update_status(
+        created_job.job_id,
+        JobStatus.RUNNING,
+    )
+
+    job_service.update_progress(
+        created_job.job_id,
+        70,
+    )
+
+    with pytest.raises(InvalidJobTransitionError):
+        job_service.update_progress(
+            created_job.job_id,
+            40,
+        )
+
+
+def test_progress_requires_running_status(job_service, created_job):
+    with pytest.raises(InvalidJobTransitionError):
+        job_service.update_progress(
+            created_job.job_id,
+            30,
+        )
+
+
+@pytest.mark.parametrize("progress", [-1, 101])
+def test_progress_rejects_out_of_range_values(
+    job_service,
+    created_job,
+    progress,
+):
+    job_service.update_status(
+        created_job.job_id,
+        JobStatus.RUNNING,
+    )
+
+    with pytest.raises(ValueError):
+        job_service.update_progress(
+            created_job.job_id,
+            progress,
+        )
+
+
+def test_success_sets_progress_to_100(job_service, created_job):
+    job_service.update_status(
+        created_job.job_id,
+        JobStatus.RUNNING,
+    )
+
+    job_service.update_progress(
+        created_job.job_id,
+        40,
+    )
+
+    job = job_service.update_status(
+        created_job.job_id,
+        JobStatus.SUCCEEDED,
+    )
+
+    assert job.progress == 100

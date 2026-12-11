@@ -120,3 +120,43 @@ def test_transition_rejects_stale_status(repository, sample_job):
 
     saved_job = repository.get(sample_job.job_id)
     assert saved_job.status == JobStatus.RUNNING
+
+def test_update_progress(repository, sample_job):
+    repository.save(sample_job)
+
+    repository.transition(
+        job_id=sample_job.job_id,
+        expected_statuses={JobStatus.QUEUED},
+        updates={"status": JobStatus.RUNNING},
+    )
+
+    updated = repository.update_progress(
+        sample_job.job_id,
+        60,
+    )
+
+    assert updated is not None
+    assert updated.progress == 60
+
+
+def test_update_progress_rejects_decreasing_value(
+    repository,
+    sample_job,
+):
+    repository.save(sample_job)
+
+    repository.transition(
+        job_id=sample_job.job_id,
+        expected_statuses={JobStatus.QUEUED},
+        updates={"status": JobStatus.RUNNING},
+    )
+
+    repository.update_progress(sample_job.job_id, 70)
+
+    updated = repository.update_progress(
+        sample_job.job_id,
+        40,
+    )
+
+    assert updated is None
+    assert repository.get(sample_job.job_id).progress == 70
