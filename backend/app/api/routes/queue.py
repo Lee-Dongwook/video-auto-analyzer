@@ -1,6 +1,9 @@
 from celery.result import AsyncResult
 from fastapi import APIRouter
+from uuid import uuid4
 
+from app.domains.jobs.dependencies import get_job_service
+from app.domains.jobs.schemas import JobType
 from app.infrastructure.queue.celery_app import celery_app
 from app.infrastructure.queue.tasks.health import ping
 
@@ -9,11 +12,24 @@ router = APIRouter(prefix="/queue", tags=["Queue"])
 
 @router.post("/health")
 def enqueue_health_check():
-    task = ping.delay()
+    job_id = str(uuid4())
+    task_id = str(uuid4())
+
+    job = get_job_service().create_job_with_id(
+        job_id=job_id,
+        task_id=task_id,
+        job_type=JobType.RENDERING,
+    )
+
+    ping.apply_async(
+        kwargs={"job_id": job.job_id},
+        task_id=task_id,
+    )
 
     return {
-        "task_id": task.id,
-        "status": "queued",
+        "job_id": job.job_id,
+        "task_id": task_id,
+        "status": job.status,
     }
 
 
@@ -32,3 +48,7 @@ def get_task_status(task_id: str):
         response["error"] = str(task.result)
 
     return response
+
+@router.get("/jobs/{job_id}")
+def get_job(job_id: str):
+    return get_job_service().get_job(job_id)

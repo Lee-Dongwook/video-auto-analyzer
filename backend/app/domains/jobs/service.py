@@ -99,3 +99,18 @@ class JobService:
         self.repository.save(updated_job)
 
         return updated_job
+
+    def create_job_with_id(
+        self,
+        job_id: str,
+        task_id: str,
+        job_type: JobType,
+    ) -> JobRecord:
+        job = JobRecord(
+            job_id=job_id,
+            task_id=task_id,
+            job_type=job_type,
+        )
+
+        self.repository.save(job)
+        return job
