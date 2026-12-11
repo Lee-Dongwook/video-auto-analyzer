@@ -42,6 +42,7 @@ class Settings(BaseSettings):
         "webm",
     ]
     checkpoint_db_path: str = "storage/checkpoints.sqlite"
+    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/ai_video"
 
 @lru_cache
 def get_settings() -> Settings:
