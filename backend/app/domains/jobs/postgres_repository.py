@@ -146,3 +146,42 @@ class PostgresJobRepository:
                     return None
                 
                 return self._to_record(model)
+    
+    def update_stage(
+        self,
+        job_id: str,
+        current_stage: str,
+        message: str,
+        progress: int,
+    ) -> JobRecord | None:
+        with self.session_factory() as session:
+            with session.begin():
+                statement = (
+                    update(JobModel)
+                    .where(
+                        JobModel.job_id == job_id,
+                        JobModel.status == JobStatus.RUNNING.value,
+                        JobModel.progress <= progress,
+                    )
+                    .values(
+                        current_stage=current_stage,
+                        message=message,
+                        progress=progress,
+                    )
+                )
+
+                result = session.execute(statement)
+
+                if result.rowCount != 1:
+                    return None
+                
+                model = session.scalar(
+                    select(JobModel).where(
+                        JobModel.job_id == job_id
+                    )
+                )
+
+                if model is None:
+                    return None
+                
+                return self._to_record(model)

@@ -179,3 +179,45 @@ class JobService:
         raise InvalidJobTransitionError(
             "Job progress could not be updated."
         )
+
+    def update_stage(
+        self,
+        job_id: str,
+        current_stage: str,
+        message: str,
+        progress: int,
+    ) -> JobRecord:
+        if not 0 <= progress <= 100:
+            raise ValueError("Progress must be between 0 and 100.")
+
+        if not current_stage.strip():
+            raise ValueError("Current stage must not be empty.")
+
+        if not message.strip():
+            raise ValueError("Message must not be empty.")
+
+        updated = self.repository.update_stage(
+            job_id=job_id,
+            current_stage=current_stage,
+            message=message,
+            progress=progress,
+        )
+
+        if updated is not None:
+            return updated
+        
+        job = self.get_job(job_id)
+
+        if job.status != JobStatus.RUNNING:
+            raise InvalidJobTransitionError(
+                f"Cannot update progress for a job in {job.status.value} state."
+            )
+        
+        if progress < job.progress:
+            raise InvalidJobTransitionError(
+                "Job progress cannot decrease."
+            )
+        
+        raise InvalidJobTransitionError(
+            "Job stage could not be updated."
+        )

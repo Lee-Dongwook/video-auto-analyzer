@@ -27,6 +27,15 @@ class JobRepository(Protocol):
         progress: int,
     ) -> JobRecord | None:
         ...
+    
+    def update_stage(
+        self,
+        job_id: str,
+        current_stage: str,
+        message: str,
+        progress: int,
+    ) -> JobRecord | None:
+        ...
 
 class InMemoryJobRepository:
     def __init__(self):
@@ -99,4 +108,37 @@ class InMemoryJobRepository:
 
             self._jobs[job_id] = updated_job
 
+            return updated_job.model_copy(deep=True)
+    
+    def update_stage(
+        self,
+        job_id: str,
+        current_stage: str,
+        message: str,
+        progress: int,
+    ) -> JobRecord | None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+
+            if job is None:
+                return None
+            
+            if job.status != JobStatus.RUNNING:
+                return None
+            
+            if progress < job.progress:
+                return None
+            
+            updated_job = JobRecord(
+                **(
+                    job.model_dump()
+                    | {
+                        "current_stage": current_stage,
+                        "message": message,
+                        "progress": progress,
+                    }
+                )
+            )
+
+            self._jobs[job_id] = updated_job
             return updated_job.model_copy(deep=True)
