@@ -2,6 +2,7 @@ from uuid import uuid4
 
 from app.domains.jobs.dependencies import get_job_service
 from app.domains.jobs.schemas import JobType
+from app.domains.video.analysis.tasks import analyze_video_task
 from app.infrastructure.queue.tasks.demo import simulate_progress
 
 def dispatch_demo_job() -> str:
@@ -29,4 +30,37 @@ def dispatch_demo_job() -> str:
         )
         raise
     
+    return job_id
+
+def dispatch_analysis_job(video_id: str) -> str:
+    job_service = get_job_service()
+
+    job_id = str(uuid4())
+    task_id = str(uuid4())
+
+    job_service.create_job_with_id(
+        job_id=job_id,
+        task_id=task_id,
+        job_type=JobType.ANALYSIS,
+    )
+
+    try:
+        analyze_video_task.apply_async(
+            kwargs={
+                "job_id": job_id,
+                "video_id": video_id,
+            },
+            task_id=task_id,
+            queue="analysis",
+        )
+    except Exception:
+        from app.domains.jobs.schemas import JobStatus
+
+        job_service.update_status(
+            job_id,
+            JobStatus.FAILED,
+            error="Failed to dispatch analysis task.",
+        )
+        raise
+
     return job_id
