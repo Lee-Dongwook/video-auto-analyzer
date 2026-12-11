@@ -29,6 +29,9 @@ class JobRecord(BaseModel):
 
     progress: int = Field(default=0, ge=0, le=100)
 
+    current_stage: str | None = None
+    message: str | None = None
+
     result: dict | None = None
     error: str | None = None
 

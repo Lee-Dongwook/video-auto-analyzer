@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, JSON, String
+from sqlalchemy import DateTime, Integer, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database.base import Base
@@ -60,6 +60,16 @@ class JobModel(Base):
 
     finished_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
+        nullable=True,
+    )
+
+    current_stage: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    message: Mapped[str | None] = mapped_column(
+        Text,
         nullable=True,
     )
 

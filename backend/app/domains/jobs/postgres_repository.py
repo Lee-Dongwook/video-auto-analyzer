@@ -22,6 +22,8 @@ class PostgresJobRepository:
             job_type=model.job_type,
             status=model.status,
             progress=model.progress,
+            current_stage=model.current_stage,
+            message=model.message,
             result=model.result,
             error=model.error,
             created_at=model.created_at,
@@ -47,6 +49,8 @@ class PostgresJobRepository:
                 model.created_at = job.created_at
                 model.started_at = job.started_at
                 model.finished_at = job.finished_at
+                model.current_stage = job.current_stage
+                model.message = job.message
     
     def get(self, job_id: str) -> JobRecord | None:
         with self.session_factory() as session:
