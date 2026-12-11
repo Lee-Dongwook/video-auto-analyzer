@@ -1,0 +1,29 @@
+from threading import Lock
+from typing import Protocol
+
+from app.domains.jobs.schemas import JobRecord
+
+class JobRepository(Protocol):
+    def save(self, job: JobRecord) -> None:
+        ...
+    
+    def get(self, job_id: str) -> JobRecord | None:
+        ...
+
+class InMemoryJobRepository:
+    def __init__(self):
+        self._jobs: dict[str, JobRecord] = {}
+        self._lock = Lock()
+    
+    def save(self, job: JobRecord) -> None:
+        with self._lock:
+            self._jobs[job.job_id] = job.model_copy(deep=True)
+    
+    def get(self, job_id: str) -> JobRecord | None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+
+            if job is None:
+                return None
+            
+            return job.model_copy(deep=True)

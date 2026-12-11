@@ -1,0 +1,101 @@
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from app.domains.jobs.repository import JobRepository
+from app.domains.jobs.schemas import JobRecord, JobStatus, JobType
+
+class JobNotFoundError(LookupError):
+    pass
+
+class InvalidJobTransitionError(ValueError):
+    pass
+
+class JobService:
+    ALLOWED_TRANSITIONS = {
+        JobStatus.QUEUED: {
+            JobStatus.RUNNING,
+            JobStatus.CANCELLED,
+        },
+        JobStatus.RUNNING: {
+            JobStatus.SUCCEEDED,
+            JobStatus.FAILED,
+            JobStatus.CANCELLED,
+        },
+        JobStatus.SUCCEEDED: set(),
+        JobStatus.FAILED: set(),
+        JobStatus.CANCELLED: set(),
+    }
+
+    def __init__(self, repository: JobRepository):
+        self.repository = repository
+    
+    def create_job(
+        self,
+        task_id: str,
+        job_type: JobType,
+    ) -> JobRecord:
+        job = JobRecord(
+            job_id=str(uuid4()),
+            task_id=task_id,
+            job_type=job_type,
+        )
+        
+        self.repository.save(job)
+        return job
+    
+    def get_job(self, job_id: str) -> JobRecord:
+        job = self.repository.get(job_id)
+
+        if job is None:
+            raise JobNotFoundError(f"Job not found: {job_id}")
+        
+        return job
+    
+    def update_status(
+        self,
+        job_id: str,
+        status: JobStatus,
+        *,
+        progress: int | None = None,
+        result: dict | None = None,
+        error: str | None = None,
+    ) -> JobRecord:
+        job = self.get_job(job_id)
+
+        if status not in self.ALLOWED_TRANSITIONS[job.status]:
+            raise InvalidJobTransitionError(
+                f"Cannot transition job from {job.status} to {status}."
+            )
+        
+        now = datetime.now(timezone.utc)
+
+        update_data = {
+            "status": status,
+        }
+
+        if progress is not None:
+            update_data["progress"] = progress
+        
+        if status == JobStatus.RUNNING:
+            update_data["started_at"] = now
+        
+        elif status == JobStatus.SUCCEEDED:
+            update_data["progress"] = 100
+            update_data["result"] = result
+            update_data["error"] = None
+            update_data["finished_at"] = now
+        
+        elif status == JobStatus.FAILED:
+            update_data["error"] = error
+            update_data["finished_at"] = now
+
+        elif status == JobStatus.CANCELLED:
+            update_data["finished_at"] = now
+        
+        updated_job = JobRecord.model_validate(
+            job.model_dump() | update_data
+        )
+
+        self.repository.save(updated_job)
+
+        return updated_job
