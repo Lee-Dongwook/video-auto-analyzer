@@ -7,7 +7,7 @@ from app.domains.jobs.models import JobModel
 from app.domains.jobs.postgres_repository import (
     PostgresJobRepository,
 )
-from app.domains.jobs.schemas import JobRecord, JobType
+from app.domains.jobs.schemas import JobRecord, JobType, JobStatus
 from app.infrastructure.database.base import Base
 
 
@@ -87,3 +87,36 @@ def test_list_jobs(repository):
         "job-001",
         "job-002",
     }
+
+def test_transition_updates_job(repository, sample_job):
+    repository.save(sample_job)
+
+    updated = repository.transition(
+        job_id=sample_job.job_id,
+        expected_statuses={JobStatus.QUEUED},
+        updates={"status": JobStatus.RUNNING},
+    )
+
+    assert updated is not None
+    assert updated.status == JobStatus.RUNNING
+
+
+def test_transition_rejects_stale_status(repository, sample_job):
+    repository.save(sample_job)
+
+    repository.transition(
+        job_id=sample_job.job_id,
+        expected_statuses={JobStatus.QUEUED},
+        updates={"status": JobStatus.RUNNING},
+    )
+
+    updated = repository.transition(
+        job_id=sample_job.job_id,
+        expected_statuses={JobStatus.QUEUED},
+        updates={"status": JobStatus.CANCELLED},
+    )
+
+    assert updated is None
+
+    saved_job = repository.get(sample_job.job_id)
+    assert saved_job.status == JobStatus.RUNNING

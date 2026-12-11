@@ -130,3 +130,18 @@ def test_list_jobs(job_service):
         first.job_id,
         second.job_id,
     }
+
+def test_rejects_concurrent_invalid_transition(
+    job_service,
+    created_job,
+):
+    job_service.update_status(
+        created_job.job_id,
+        JobStatus.RUNNING,
+    )
+
+    with pytest.raises(InvalidJobTransitionError):
+        job_service.update_status(
+            created_job.job_id,
+            JobStatus.RUNNING,
+        )

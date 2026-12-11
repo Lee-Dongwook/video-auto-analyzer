@@ -1,8 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import sessionmaker
 
 from app.domains.jobs.models import JobModel
-from app.domains.jobs.schemas import JobRecord
+from app.domains.jobs.schemas import JobRecord, JobStatus
 from app.infrastructure.database.session import get_session_factory
 
 class PostgresJobRepository:
@@ -69,3 +69,43 @@ class PostgresJobRepository:
                 self._to_record(model)
                 for model in models
             ]
+    
+    def transition(
+        self,
+        job_id: str,
+        expected_statuses: set[JobStatus],
+        updates: dict,
+    ) -> JobRecord | None:
+        values = {
+            key: value.value if isinstance(value, (JobStatus, JobType)) else value
+            for key, value in updates.items()
+        }
+
+        with self.session_factory() as session:
+            with session.begin():
+                statement = (
+                    update(JobModel)
+                    .where(
+                        JobModel.job_id == job_id,
+                        JobModel.status.in_(
+                            [status.value for status in expected_statuses]
+                        ),
+                    )
+                    .values(**values)
+                )
+
+                result = session.execute(statement)
+
+                if result.rowCount != 1:
+                    return None
+                
+                model = session.scalar(
+                    select(JobModel).where(
+                        JobModel.job_id == job_id
+                    )
+                )
+
+                if model is None:
+                    return None
+                
+                return self._to_record(model)

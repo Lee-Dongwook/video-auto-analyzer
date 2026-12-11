@@ -60,13 +60,12 @@ class JobService:
         result: dict | None = None,
         error: str | None = None,
     ) -> JobRecord:
-        job = self.get_job(job_id)
+        expected_statuses = {
+            current_status
+            for current_status, transitions in self.ALLOWED_TRANSITIONS.items()
+            if status in transitions
+        }
 
-        if status not in self.ALLOWED_TRANSITIONS[job.status]:
-            raise InvalidJobTransitionError(
-                f"Cannot transition job from {job.status} to {status}."
-            )
-        
         now = datetime.now(timezone.utc)
 
         update_data = {
@@ -92,13 +91,21 @@ class JobService:
         elif status == JobStatus.CANCELLED:
             update_data["finished_at"] = now
         
-        updated_job = JobRecord.model_validate(
-            job.model_dump() | update_data
+        updated_job = self.repository.transition(
+            job_id=job_id,
+            expected_statuses=expected_statuses,
+            updates=update_data,
         )
 
-        self.repository.save(updated_job)
+        if updated_job is not None:
+            return updated_job
+        
+        current_job = self.get_job(job_id)
 
-        return updated_job
+        raise InvalidJobTransitionError(
+            f"Cannot transition job from "
+            f"{current_job.status} to {status}."
+        )
 
     def create_job_with_id(
         self,
