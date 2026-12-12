@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 from uuid import UUID
 
+from fastapi import HTTPException
+
 from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
@@ -9,6 +11,7 @@ from app.domains.timeline.schemas import (
     TimelineSchema,
     TrackSchema,
     TrackType,
+    TrimClipRequest,
 )
 
 
@@ -282,3 +285,73 @@ class TimelineService:
         )
 
         return self.create_timeline(timeline)
+
+    def trim_clip(
+        self,
+        timeline_id: UUID,
+        track_id: UUID,
+        clip_id: UUID,
+        request: TrimClipRequest,
+    ) -> TimelineSchema:
+        timeline = self._timelines.get(timeline_id)
+
+        if timeline is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Timeline not found.",
+            )
+
+        track = next(
+            (track for track in timeline.tracks if track.id == track_id),
+            None,
+        )
+
+        if track is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Track not found.",
+            )
+
+        clip_index = next(
+            (
+                index
+                for index, clip in enumerate(track.clips)
+                if clip.id == clip_id
+            ),
+            None,
+        )
+
+        if clip_index is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Clip not found."
+            )
+        
+        clip = track.clips[clip_index]
+
+        updated_clip = clip.model_copy(
+            update={
+                "source_start": request.source_start,
+                "source_end": request.source_end,
+            }
+        )
+
+        updated_clips = list(track.clips)
+        updated_clips[clip_index] = updated_clip
+
+        updated_track = track.model_copy(
+            update={"clips": updated_clips}
+        )
+
+        updated_tracks = [
+            updated_track if item.id == track_id else item
+            for item in timeline.tracks
+        ]
+
+        updated_timeline = timeline.model_copy(
+            update={"tracks": updated_tracks}
+        )
+
+        self._timelines[timeline_id] = updated_timeline
+
+        return updated_timeline

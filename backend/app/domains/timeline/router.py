@@ -7,9 +7,10 @@ from app.domains.timeline.schemas import (
     MoveClipRequest,
     TimelineSchema,
     TrackSchema,
+    TrimClipRequest,
 )
 from app.domains.timeline.service import TimelineService
-from app.domains.timeline.dependencies import get_timeline_service
+from app.domains.timeline.dependencies import get_timeline_service, timeline_service
 from app.domains.video.scene_detector import KEYFRAME_DIR
 from fastapi import APIRouter, HTTPException, status
 
@@ -196,3 +197,19 @@ async def move_clip(
             detail=str(exc),
         )
 
+@router.patch(
+    "/{timeline_id}/tracks/{track_id}/clips/{clip_id}/trim",
+    response_model=TimelineSchema,
+)
+def trim_clip(
+    timeline_id: UUID,
+    track_id: UUID,
+    clip_id: UUID,
+    request: TrimClipRequest,
+) -> TimelineSchema:
+    return timeline_service.trim_clip(
+        timeline_id=timeline_id,
+        track_id=track_id,
+        clip_id=clip_id,
+        request=request,
+    )

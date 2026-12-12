@@ -130,6 +130,18 @@ class SceneSegmentSchema(BaseModel):
 class MoveClipRequest(BaseModel):
     timeline_start: float = Field(ge=0)
 
+class TrimClipRequest(BaseModel):
+    source_start: float = Field(ge=0)
+    source_end: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def validate_source_range(self):
+        if self.source_end <= self.source_start:
+            raise ValueError(
+                "source_end must be greater than source_start"
+            )
+        return self
+
 class CreateTimelineFromScenesRequest(BaseModel):
     project_id: UUID
     source_video_id: UUID
