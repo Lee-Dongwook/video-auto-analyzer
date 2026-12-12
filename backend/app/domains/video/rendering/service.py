@@ -2,11 +2,10 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from app.core.security.path_validator import validate_storage_path
 from app.domains.timeline.schemas import ClipType, TimelineSchema
-from app.domains.timeline.service import TimelineService
 from app.domains.video.service import STORAGE_DIR, VideoService
 from app.domains.video.rendering.ffmpeg_builder import FFmpegCommandBuilder
 from app.domains.video.rendering.schemas import RenderRequest, RenderResult
@@ -16,21 +15,11 @@ RENDER_DIR = STORAGE_DIR.parent / "renders"
 class RenderingService:
     def __init__(
         self,
-        timeline_service: TimelineService,
         video_service: VideoService | None = None,
         command_builder: FFmpegCommandBuilder | None = None,
     ) -> None:
-        self.timeline_service = timeline_service
         self.video_service = video_service or VideoService()
         self.command_builder = command_builder or FFmpegCommandBuilder()
-    
-    def _get_timeline(self, timeline_id: str) -> TimelineSchema:
-        try:
-            parsed_id = UUID(timeline_id)
-        except ValueError as exc:
-            raise ValueError("Invalid timeline ID.") from exc
-        
-        return self.timeline_service.get_timeline(parsed_id)
     
     def _collect_source_paths(
         self,
@@ -91,10 +80,14 @@ class RenderingService:
     
     def render(
         self,
+        timeline: TimelineSchema,
         request: RenderRequest,
         subtitle_path: Path | None = None,
     ) -> RenderResult:
-        timeline = self._get_timeline(request.timeline_id)
+        if str(timeline.id) != request.timeline_id:
+            raise ValueError("Timeline ID does not match render request.")
+        
+
         source_paths = self._collect_source_paths(timeline)
 
         render_id = uuid4()

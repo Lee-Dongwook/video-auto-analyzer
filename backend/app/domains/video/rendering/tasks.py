@@ -3,7 +3,6 @@ from typing import Any
 from app.domains.jobs.dependencies import get_job_service
 from app.domains.jobs.schemas import JobStatus
 from app.domains.timeline.schemas import TimelineSchema
-from app.domains.timeline.service import TimelineService
 from app.domains.video.rendering.schemas import RenderRequest
 from app.domains.video.rendering.service import RenderingService
 from app.infrastructure.queue.celery_app import celery_app
@@ -28,11 +27,12 @@ def render_video(
     if str(timeline.id) != request.timeline_id:
         raise ValueError("Timeline ID does not match render request.")
     
-    timeline_service = TimelineService()
-    timeline_service.create_timeline(timeline)
 
-    rendering_service = RenderingService(
-        timeline_service=timeline_service,
+    rendering_service = RenderingService()
+
+    result = rendering_service.render(
+        timeline=timeline,
+        request=request,
     )
 
     job_service.update_stage(
