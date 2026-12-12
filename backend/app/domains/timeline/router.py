@@ -6,6 +6,7 @@ from app.domains.timeline.schemas import (
     CreateTimelineFromScenesRequest,
     CreateTrackRequest,
     MoveClipRequest,
+    RenameTimelineRequest,
     ReorderTrackRequest,
     TimelineSchema,
     TrackSchema,
@@ -286,3 +287,11 @@ def reorder_track(
         track_id,
         request,
     )
+
+@router.patch("/{timeline_id}")
+def rename_timeline(
+    timeline_id: UUID,
+    request: RenameTimelineRequest,
+    service: TimelineService = Depends(get_timeline_service),
+):
+    return service.rename_timeline(timeline_id, request)

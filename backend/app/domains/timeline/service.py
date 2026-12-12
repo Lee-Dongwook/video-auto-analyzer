@@ -9,6 +9,7 @@ from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
     CreateTrackRequest,
+    RenameTimelineRequest,
     ReorderClipRequest,
     ReorderTrackRequest,
     SceneSegmentSchema,
@@ -625,4 +626,18 @@ class TimelineService:
 
         self._timelines[timeline_id] = updated_timeline
 
+        return updated_timeline
+    
+    def rename_timeline(
+        self,
+        timeline_id: UUID,
+        request: RenameTimelineRequest,
+    ) -> TimelineSchema:
+        timeline = self.get_timeline(timeline_id)
+
+        updated_timeline = timeline.model_copy(
+            update={"name": request.name.strip()}
+        )
+
+        self._timelines[timeline_id] = updated_timeline
         return updated_timeline

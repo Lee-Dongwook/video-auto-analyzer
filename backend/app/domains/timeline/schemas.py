@@ -159,3 +159,6 @@ class CreateTimelineFromScenesRequest(BaseModel):
     project_id: UUID
     source_video_id: UUID
     name: str = Field(default="Untitled Timeline")
+
+class RenameTimelineRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
