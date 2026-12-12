@@ -141,7 +141,7 @@ Include:
 - clarification_question
 
 requirements must contain only constraints the user explicitly stated
-(e.g. platform, length, style). Use {} if there are none.
+(e.g. platform, length, style). Use {{}} if there are none.
 Do not copy source video IDs, project ID or agent names into requirements.
 
 Each execution step must include:
