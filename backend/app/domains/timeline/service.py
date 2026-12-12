@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
+    ReorderClipRequest,
     SceneSegmentSchema,
     SplitClipRequest,
     TimelineSchema,
@@ -433,6 +434,86 @@ class TimelineService:
             right_clip,
         ]
 
+        updated_track = track.model_copy(
+            update={"clips": updated_clips}
+        )
+
+        updated_tracks = [
+            updated_track if item.id == track_id else item
+            for item in timeline.tracks
+        ]
+
+        updated_timeline = timeline.model_copy(
+            update={"tracks": updated_tracks}
+        )
+
+        self._timelines[timeline_id] = updated_timeline
+
+        return updated_timeline
+
+    def reorder_clip(
+        self,
+        timeline_id: UUID,
+        track_id: UUID,
+        clip_id: UUID,
+        request: ReorderClipRequest,
+    ) -> TimelineSchema:
+        timeline = self._timelines.get(timeline_id)
+
+        if timeline is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Timeline not found.",
+            )
+        
+        track = next(
+            (item for item in timeline.tracks if item.id == track_id),
+            None,
+        )
+
+        if track is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Track not found.",
+            )
+        
+        clips = list(track.clips)
+
+        current_index = next(
+            (
+                index
+                for index, clip in enumerate(clips)
+                if clip.id == clip_id
+            ),
+            None,
+        )
+
+        if current_index is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Clip not found.",
+            )
+        
+        if request.target_index >= len(clips):
+            raise HTTPException(
+                status_code=422,
+                detail="Target index is out of range.",
+            )
+        
+        clip = clips.pop(current_index)
+        clips.insert(request.target_index, clip)
+
+        timeline_cursor = 0.0
+        updated_clips = []
+
+        for item in clips:
+            updated_clips.append(
+                item.model_copy(
+                    update={"timeline_start": timeline_cursor}
+                )
+            )
+            timeline_cursor += item.duration
+        
         updated_track = track.model_copy(
             update={"clips": updated_clips}
         )

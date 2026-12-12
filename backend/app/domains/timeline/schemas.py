@@ -133,6 +133,9 @@ class MoveClipRequest(BaseModel):
 class SplitClipRequest(BaseModel):
     split_at: float = Field(ge=0)
 
+class ReorderClipRequest(BaseModel):
+    target_index: int = Field(ge=0)
+
 class TrimClipRequest(BaseModel):
     source_start: float = Field(ge=0)
     source_end: float = Field(gt=0)

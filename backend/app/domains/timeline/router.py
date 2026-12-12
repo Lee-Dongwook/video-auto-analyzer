@@ -9,6 +9,7 @@ from app.domains.timeline.schemas import (
     TrackSchema,
     TrimClipRequest,
     SplitClipRequest,
+    ReorderClipRequest,
 )
 from app.domains.timeline.service import TimelineService
 from app.domains.timeline.dependencies import get_timeline_service, timeline_service
@@ -226,6 +227,23 @@ def split_clip(
     request: SplitClipRequest,
 ) -> TimelineSchema:
     return timeline_service.split_clip(
+        timeline_id=timeline_id,
+        track_id=track_id,
+        clip_id=clip_id,
+        request=request,
+    )
+
+@router.patch(
+    "/{timeline_id}/tracks/{track_id}/clips/{clip_id}/reorder",
+    response_model=TimelineSchema,
+)
+def reorder_clip(
+    timeline_id: UUID,
+    track_id: UUID,
+    clip_id: UUID,
+    request: ReorderClipRequest,
+) -> TimelineSchema:
+    return timeline_service.reorder_clip(
         timeline_id=timeline_id,
         track_id=track_id,
         clip_id=clip_id,
