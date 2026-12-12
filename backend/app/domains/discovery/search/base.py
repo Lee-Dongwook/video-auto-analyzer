@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Protocol
 from pydantic import BaseModel, Field
+from app.domains.discovery.content.schemas import ContentMetadata
 
 
 class WebSearchRequest(BaseModel):
@@ -21,6 +22,7 @@ class WebSearchResult(BaseModel):
     platform: str | None = None
     content_type: str | None = None
     content_id: str | None = None
+    metadata: ContentMetadata | None = None
 
 class WebSearchResponse(BaseModel):
     query: str

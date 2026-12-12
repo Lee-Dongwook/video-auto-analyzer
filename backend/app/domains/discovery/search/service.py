@@ -1,3 +1,4 @@
+import asyncio
 
 from app.domains.discovery.search.base import (
     WebSearchProvider,
@@ -6,14 +7,17 @@ from app.domains.discovery.search.base import (
     WebSearchResult,
 )
 from app.domains.discovery.content.resolver import ContentResolver
+from app.domains.discovery.content.service import ContentMetadataService
 
 class SearchService:
     def __init__(
         self,
         provider: WebSearchProvider,
+        content_metadata_service: ContentMetadataService,
         content_resolver: ContentResolver | None = None,
     ):
         self.provider = provider
+        self.content_metadata_service = content_metadata_service
         self.content_resolver = content_resolver or ContentResolver()
 
     async def search(
@@ -25,12 +29,30 @@ class SearchService:
         results = self._deduplicate_results(response.results)
         results = self._sort_results(results)
 
+        resolved_contents = []
+
         for result in results:
             resolved = self.content_resolver.resolve(result.url)
 
             result.platform = resolved.platform.value
             result.content_type = resolved.content_type.value
             result.content_id = resolved.content_id
+
+            resolved_contents.append(resolved)
+        
+        metadata_results = await asyncio.gather(
+            *[
+                self.content_metadata_service.get_metadata(content)
+                for content in resolved_contents
+            ],
+            return_exceptions=True,
+        )
+
+        for result, metadata in zip(results, metadata_results):
+            if isinstance(metadata, Exception):
+                continue
+
+            result.metadata = metadata
 
         return WebSearchResponse(
             query=response.query,
