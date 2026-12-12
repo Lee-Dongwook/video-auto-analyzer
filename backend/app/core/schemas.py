@@ -2,18 +2,16 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
-
-AgentName = Literal[
-    "video_analysis",
-    "video_editing",
-    "content",
-    "publishing",
-]
+from app.core.state import AgentName
 
 Intent = Literal[
     "analyze_video",
     "create_edit",
     "generate_content",
+    "discover_references",
+    "create_timeline",
+    "render_video",
+    "quality_check",
     "publish",
     "full_workflow",
     "unknown",
@@ -89,6 +87,7 @@ class AgentExecutionResult(BaseModel):
         ge=0,
         description="Agent execution duration in milliseconds",
     )
+    retry_count: int = Field(default=0, ge=0)
 
 class ErrorResponse(BaseModel):
     code: str
