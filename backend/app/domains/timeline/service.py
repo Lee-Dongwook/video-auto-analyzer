@@ -67,10 +67,10 @@ class TimelineService:
         timeline: TimelineSchema,
     ) -> TimelineSchema:
         if timeline.id != timeline_id:
-            raise ValueError("Timeline not found")
+            raise ValueError("Timeline ID mismatch")
         
         if self.repository.get(timeline_id) is None:
-            raise ValueError("Timeline ID cannot be changed")
+            raise ValueError("Timeline not found")
 
         return self.repository.update(timeline)
     
@@ -310,9 +310,7 @@ class TimelineService:
             update={"tracks": updated_tracks}
         )
 
-        self.repository.update(updated_timeline)
-
-        return updated_timeline
+        return self.repository.update(updated_timeline)
     
     def add_scenes_as_clips(
         self,
@@ -466,6 +464,18 @@ class TimelineService:
                 "source_end": request.source_end,
             }
         )
+
+        validation_track = track.model_copy(
+            update={
+                "clips": [
+                    item
+                    for item in track.clips
+                    if item.id != clip_id
+                ]
+            }
+        )
+
+        self._validate_clip_overlap(validation_track, updated_clip)
 
         updated_clips = list(track.clips)
         updated_clips[clip_index] = updated_clip
@@ -711,6 +721,12 @@ class TimelineService:
         moved_clip = clip.model_copy(
             update={"timeline_start": request.timeline_start}
         )
+
+        validation_track = target_track.model_copy(
+            update={"clips": list(target_track.clips)}
+        )
+
+        self._validate_clip_overlap(validation_track, moved_clip)
 
         updated_tracks = []
 
