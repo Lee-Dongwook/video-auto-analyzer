@@ -10,6 +10,7 @@ from app.domains.timeline.schemas import (
     ReorderTrackRequest,
     TimelineSchema,
     TrackSchema,
+    TransferClipRequest,
     TrimClipRequest,
     SplitClipRequest,
     ReorderClipRequest,
@@ -289,3 +290,20 @@ def rename_timeline(
     service: TimelineService = Depends(get_timeline_service),
 ):
     return service.rename_timeline(timeline_id, request)
+
+@router.patch(
+    "/{timeline_id}/tracks/{source_track_id}/clips/{clip_id}/transfer"
+)
+def transfer_clip(
+    timeline_id: UUID,
+    source_track_id: UUID,
+    clip_id: UUID,
+    request: TransferClipRequest,
+    service: TimelineService = Depends(get_timeline_service),
+):
+    return service.transfer_clip(
+        timeline_id=timeline_id,
+        source_track_id=source_track_id,
+        clip_id=clip_id,
+        request=request,
+    )

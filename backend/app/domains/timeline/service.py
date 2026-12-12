@@ -18,6 +18,7 @@ from app.domains.timeline.schemas import (
     TimelineSchema,
     TrackSchema,
     TrackType,
+    TransferClipRequest,
     TrimClipRequest,
 )
 
@@ -641,6 +642,81 @@ class TimelineService:
 
         updated_timeline = timeline.model_copy(
             update={"name": request.name.strip()}
+        )
+
+        self._timelines[timeline_id] = updated_timeline
+        return updated_timeline
+    
+    def transfer_clip(
+        self,
+        timeline_id: UUID,
+        source_track_id: UUID,
+        clip_id: UUID,
+        request: TransferClipRequest,
+    ) -> TimelineSchema:
+        timeline = self.get_timeline(timeline_id)
+
+        source_track = next(
+            (track for track in timeline.tracks if track.id == source_track_id),
+            None,
+        )
+
+        target_track = next(
+            (track for track in timeline.tracks if track.id == request.target_track_id),
+            None,
+        )
+
+        if source_track is None or target_track is None:
+            raise HTTPException(status_code=404, detail="Track not found.")
+        
+        clip = next(
+            (clip for clip in source_track.clips if clip.id == clip_id),
+            None,
+        )
+
+        if clip is None:
+            raise HTTPException(status_code=404, detail="Clip not found.")
+        
+        if clip.type != target_track.type:
+            raise HTTPException(
+                status_code=422,
+                detail="Clip type does not match target track type.",
+            )
+        
+        if source_track_id == request.target_track_id:
+            raise HTTPException(
+                status_code=422,
+                detail="Source and target tracks must be different.",
+            )
+        
+        moved_clip = clip.model_copy(
+            update={"timeline_start": request.timeline_start}
+        )
+
+        updated_tracks = []
+
+        for track in timeline.tracks:
+            if track.id == source_track_id:
+                updated_tracks.append(
+                    track.model_copy(
+                        update={
+                            "clips": [
+                                item for item in track.clips if item.id != clip_id
+                            ]
+                        }
+                    )
+                )
+            elif track.id == request.target_track_id:
+                updated_tracks.append(
+                    track.model_copy(
+                        update={"clips": [*track.clips, moved_clip]}
+                    )
+                )
+            else:
+                updated_tracks.append(track)
+        
+        updated_timeline = timeline.model_copy(
+            update={"tracks": updated_tracks}
         )
 
         self._timelines[timeline_id] = updated_timeline

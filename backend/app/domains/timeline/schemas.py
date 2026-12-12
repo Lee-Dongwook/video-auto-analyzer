@@ -162,3 +162,7 @@ class CreateTimelineFromScenesRequest(BaseModel):
 
 class RenameTimelineRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
+
+class TransferClipRequest(BaseModel):
+    target_track_id: UUID
+    timeline_start: float = Field(ge=0)
