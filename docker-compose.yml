@@ -114,6 +114,19 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  searxng:
+    image: searxng/searxng:latest
+    container_name: ai-video_searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+      SEARXNG_PORT: 8080
+      SEARXNG_BIND_ADDRESS: 0.0.0.0
+    volumes:
+      - ./backend/app/infrastructure/searxng/settings.yml:/etc/searxng/settings.yml:rw
+
 volumes:
   redis_data:
   video_storage:
