@@ -1,0 +1,58 @@
+
+from app.domains.discovery.search.base import (
+    WebSearchProvider,
+    WebSearchRequest,
+    WebSearchResponse,
+    WebSearchResult,
+)
+
+
+class SearchService:
+    def __init__(
+        self,
+        provider: WebSearchProvider,
+    ):
+        self.provider = provider
+
+    async def search(
+        self,
+        request: WebSearchRequest,
+    ) -> WebSearchResponse:
+        response = await self.provider.search(request)
+
+        results = self._deduplicate_results(response.results)
+        results = self._sort_results(results)
+
+        return WebSearchResponse(
+            query=response.query,
+            results=results,
+            total=len(results),
+        )
+
+    @staticmethod
+    def _deduplicate_results(
+        results: list[WebSearchResult],
+    ) -> list[WebSearchResult]:
+        seen_urls: set[str] = set()
+        unique_results = []
+
+        for result in results:
+            normalized_url = result.url.rstrip("/").lower()
+
+            if not normalized_url or normalized_url in seen_urls:
+                continue
+
+            seen_urls.add(normalized_url)
+            unique_results.append(result)
+
+        return unique_results
+
+    @staticmethod
+    def _sort_results(
+        results: list[WebSearchResult],
+    ) -> list[WebSearchResult]:
+        return sorted(
+            results,
+            key=lambda result: result.score or 0,
+            reverse=True,
+        )
