@@ -22,18 +22,6 @@ def render_video(
 ) -> dict[str, Any]:
     job_service = get_job_service()
 
-    job = job_service.get_job(job_id)
-
-    if job.status != JobStatus.QUEUED:
-        raise ValueError(
-            f"Job cannot be executed from status: {job.status.value}"
-        )
-    
-    job_service.update_status(
-        job_id,
-        JobStatus.RUNNING,
-    )
-
     timeline = TimelineSchema.model_validate(timeline_data)
     request = RenderRequest.model_validate(request_data)
 
@@ -49,11 +37,18 @@ def render_video(
 
     job_service.update_stage(
         job_id,
-        current_stage="rendering",
-        message="Rendering video with FFmpeg.",
+        current_stage="preparing",
+        message="Preparing video rendering.",
         progress=10,
     )
 
     result = rendering_service.render(request)
+
+    job_service.update_stage(
+        job_id,
+        current_stage="finalizing",
+        message="Video rendering completed.",
+        progress=100,
+    )
 
     return result.model_dump(mode="json")
