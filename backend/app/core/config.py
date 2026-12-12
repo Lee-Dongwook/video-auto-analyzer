@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     ]
     checkpoint_db_path: str = "storage/checkpoints.sqlite"
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/ai_video"
+    searxng_base_url: str = "http://localhost:8080"
+    searxng_timeout: float = 15.0
 
 @lru_cache
 def get_settings() -> Settings:
