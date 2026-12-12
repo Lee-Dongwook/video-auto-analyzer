@@ -1,5 +1,4 @@
 import json
-from operator import index
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -22,10 +21,15 @@ from app.domains.timeline.schemas import (
     TrimClipRequest,
 )
 
+from app.domains.timeline.repositories import (
+    InMemoryTimelineRepository,
+    TimelineRepository,
+)
+
 
 class TimelineService:
-    def __init__(self) -> None:
-        self._timelines: dict[UUID, TimelineSchema] = {}
+    def __init__(self, repository: TimelineRepository | None = None) -> None:
+        self.repository = repository or InMemoryTimelineRepository()
     
     def _validate_clip_overlap(
         self,
@@ -44,17 +48,13 @@ class TimelineService:
                 )
     
     def create_timeline(self, timeline: TimelineSchema) -> TimelineSchema:
-        if timeline.id in self._timelines:
-            raise ValueError("Timeline already exists")
-        
-        self._timelines[timeline.id] = timeline
-        return timeline
+        return self.repository.create(timeline)
     
     def get_timeline(
         self,
         timeline_id: UUID,
     ) -> TimelineSchema:
-        timeline = self._timelines.get(timeline_id)
+        timeline = self.repository.get(timeline_id)
 
         if timeline is None:
             raise ValueError("Timeline not found")
@@ -66,30 +66,26 @@ class TimelineService:
         timeline_id: UUID,
         timeline: TimelineSchema,
     ) -> TimelineSchema:
-        if timeline_id not in self._timelines:
+        if timeline.id != timeline_id:
             raise ValueError("Timeline not found")
         
-        if timeline.id != timeline_id:
+        if self.repository.get(timeline_id) is None:
             raise ValueError("Timeline ID cannot be changed")
 
-        self._timelines[timeline_id] = timeline
-        return timeline
+        return self.repository.update(timeline)
     
     def delete_timeline(
         self,
         timeline_id: UUID,
     ) -> None:
-        if timeline_id not in self._timelines:
-            raise ValueError("Timeline not found")
-
-        del self._timelines[timeline_id]
+        self.repository.delete(timeline_id)
     
     def add_track(
         self,
         timeline_id: UUID,
         request: CreateTrackRequest,
     ) -> TimelineSchema:
-        timeline = self._timelines.get(timeline_id)
+        timeline = self.get_timeline(timeline_id)
 
         if timeline is None:
             raise HTTPException(
@@ -106,15 +102,14 @@ class TimelineService:
             update={"tracks": [*timeline.tracks, new_track]}
         )
 
-        self._timelines[timeline_id] = updated_timeline
-        return updated_timeline
+        return self.repository.update(updated_timeline)
     
     def delete_track(
         self,
         timeline_id: UUID,
         track_id: UUID,
     ) -> TimelineSchema:
-        timeline = self._timelines.get(timeline_id)
+        timeline = self.get_timeline(timeline_id)
 
         if timeline is None:
             raise HTTPException(
@@ -138,8 +133,7 @@ class TimelineService:
             update={"tracks": tracks}
         )
 
-        self._timelines[timeline_id] = updated_timeline
-        return updated_timeline
+        return self.repository.update(updated_timeline)
     
     def reorder_track(
         self,
@@ -147,7 +141,7 @@ class TimelineService:
         track_id: UUID,
         request: ReorderTrackRequest,
     ) -> TimelineSchema:
-        timeline = self._timelines.get(timeline_id)
+        timeline = self.get_timeline(timeline_id)
 
         if timeline is None:
             raise HTTPException(
@@ -185,8 +179,7 @@ class TimelineService:
             update={"tracks": tracks}
         )
 
-        self._timelines[timeline_id] = updated_timeline
-        return updated_timeline
+        return self.repository.update(updated_timeline)
 
     def add_clip(
         self,
@@ -212,9 +205,21 @@ class TimelineService:
                 f"to {track.type.value} track"
             )
         self._validate_clip_overlap(track, clip)
-        track.clips.append(clip)
+        
+        updated_track = track.model_copy(
+            update={"clips": [*track.clips, clip]}
+        )
 
-        return timeline
+        updated_tracks = [
+            updated_track if item.id == track_id else item
+            for item in timeline.tracks
+        ]
+
+        updated_timeline = timeline.model_copy(
+            update={"tracks": updated_tracks}
+        )
+
+        return self.repository.update(updated_timeline)
 
     def remove_clip(
         self,
@@ -232,17 +237,27 @@ class TimelineService:
         if track is None:
             raise ValueError("Track not found")
         
-        original_count = len(track.clips)
-
-        track.clips = [
+        updated_clips = [
             clip for clip in track.clips
             if clip.id != clip_id
         ]
-
-        if len(track.clips) == original_count:
+        if len(updated_clips) == len(track.clips):
             raise ValueError("Clip not found")
         
-        return timeline
+        updated_track = track.model_copy(
+            update={"clips": updated_clips}
+        )
+
+        updated_tracks = [
+            updated_track if item.id == track_id else item
+            for item in timeline.tracks
+        ]
+
+        updated_timeline = timeline.model_copy(
+            update={"tracks": updated_tracks}
+        )
+        
+        return self.repository.update(updated_timeline)
 
     def move_clip(
         self,
@@ -295,7 +310,7 @@ class TimelineService:
             update={"tracks": updated_tracks}
         )
 
-        self._timeline[timeline_id] = updated_timeline
+        self.repository.update(updated_timeline)
 
         return updated_timeline
     
@@ -319,12 +334,12 @@ class TimelineService:
         if track.type != TrackType.VIDEO:
             raise ValueError("Scenes can only be added to video tracks")
 
-        new_clips = []
-
         validation_track = track.model_copy(
             update={"clips": list(track.clips)}
         )
-        
+
+        new_clips = []
+
         for scene in scenes:
             clip = ClipSchema(
                 source_video_id=source_video_id,
@@ -339,9 +354,20 @@ class TimelineService:
             validation_track.clips.append(clip)
             new_clips.append(clip)
         
-        track.clips.extend(new_clips)
+        updated_track = track.model_copy(
+            update={"clips": [*track.clips, *new_clips]}
+        )
 
-        return timeline
+        updated_tracks = [
+            updated_track if item.id == track_id else item
+            for item in timeline.tracks
+        ]
+
+        updated_timeline = timeline.model_copy(
+            update={"tracks": updated_tracks}
+        )
+
+        return self.repository.update(updated_timeline)
     
     def create_timeline_from_scene_file(
         self,
@@ -398,7 +424,7 @@ class TimelineService:
         clip_id: UUID,
         request: TrimClipRequest,
     ) -> TimelineSchema:
-        timeline = self._timelines.get(timeline_id)
+        timeline = self.get_timeline(timeline_id)
 
         if timeline is None:
             raise HTTPException(
@@ -457,9 +483,7 @@ class TimelineService:
             update={"tracks": updated_tracks}
         )
 
-        self._timelines[timeline_id] = updated_timeline
-
-        return updated_timeline
+        return self.repository.update(updated_timeline)
 
     def split_clip(
         self,
@@ -468,7 +492,7 @@ class TimelineService:
         clip_id: UUID,
         request: SplitClipRequest,
     ) -> TimelineSchema:
-        timeline = self._timelines.get(timeline_id)
+        timeline = self.get_timeline(timeline_id)
 
         if timeline is None:
             raise HTTPException(
@@ -549,9 +573,7 @@ class TimelineService:
             update={"tracks": updated_tracks}
         )
 
-        self._timelines[timeline_id] = updated_timeline
-
-        return updated_timeline
+        return self.repository.update(updated_timeline)
 
     def reorder_clip(
         self,
@@ -560,7 +582,7 @@ class TimelineService:
         clip_id: UUID,
         request: ReorderClipRequest,
     ) -> TimelineSchema:
-        timeline = self._timelines.get(timeline_id)
+        timeline = self.get_timeline(timeline_id)
 
         if timeline is None:
             raise HTTPException(
@@ -629,9 +651,7 @@ class TimelineService:
             update={"tracks": updated_tracks}
         )
 
-        self._timelines[timeline_id] = updated_timeline
-
-        return updated_timeline
+        return self.repository.update(updated_timeline)
     
     def rename_timeline(
         self,
@@ -644,8 +664,7 @@ class TimelineService:
             update={"name": request.name.strip()}
         )
 
-        self._timelines[timeline_id] = updated_timeline
-        return updated_timeline
+        return self.repository.update(updated_timeline)
     
     def transfer_clip(
         self,
@@ -719,5 +738,4 @@ class TimelineService:
             update={"tracks": updated_tracks}
         )
 
-        self._timelines[timeline_id] = updated_timeline
-        return updated_timeline
+        return self.repository.update(updated_timeline)
