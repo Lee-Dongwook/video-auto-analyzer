@@ -1,4 +1,5 @@
 from uuid import UUID
+from fastapi import Depends
 
 from app.domains.timeline.schemas import (
     ClipSchema,
@@ -8,6 +9,7 @@ from app.domains.timeline.schemas import (
     TrackSchema,
 )
 from app.domains.timeline.service import TimelineService
+from app.domains.timeline.dependencies import get_timeline_service
 from app.domains.video.scene_detector import KEYFRAME_DIR
 from fastapi import APIRouter, HTTPException, status
 
@@ -16,8 +18,6 @@ router = APIRouter(
     tags=["Timeline"],
 )
 
-timeline_service = TimelineService()
-
 @router.post(
     "/from-scenes",
     response_model=TimelineSchema,
@@ -25,6 +25,7 @@ timeline_service = TimelineService()
 )
 async def create_timeline_from_scenes(
     request: CreateTimelineFromScenesRequest,
+    timeline_service: TimelineService = Depends(get_timeline_service),
 ):
     scene_file = KEYFRAME_DIR / str(request.source_video_id) / "scene.json"
 
@@ -51,14 +52,14 @@ async def create_timeline_from_scenes(
     response_model=TimelineSchema,
     status_code=status.HTTP_201_CREATED,
 )
-async def create_timeline(timeline: TimelineSchema):
+async def create_timeline(timeline: TimelineSchema, timeline_service: TimelineService = Depends(get_timeline_service),):
     return timeline_service.create_timeline(timeline)
 
 @router.get(
     "/{timeline_id}",
     response_model=TimelineSchema,
 )
-async def get_timeline(timeline_id: UUID):
+async def get_timeline(timeline_id: UUID, timeline_service: TimelineService = Depends(get_timeline_service),):
     try:
         return timeline_service.get_timeline(timeline_id)
     except ValueError as exc:
@@ -74,6 +75,7 @@ async def get_timeline(timeline_id: UUID):
 async def update_timeline(
     timeline_id: UUID,
     timeline: TimelineSchema,
+    timeline_service: TimelineService = Depends(get_timeline_service),
 ):
     try:
         if timeline.id != timeline_id:
@@ -94,7 +96,7 @@ async def update_timeline(
     "/{timeline_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-async def delete_timeline(timeline_id: UUID):
+async def delete_timeline(timeline_id: UUID, timeline_service: TimelineService = Depends(get_timeline_service),):
     try:
         timeline_service.delete_timeline(timeline_id)
     except ValueError as exc:
@@ -111,6 +113,7 @@ async def delete_timeline(timeline_id: UUID):
 async def add_track(
     timeline_id: UUID,
     track: TrackSchema,
+    timeline_service: TimelineService = Depends(get_timeline_service),
 ):
     try:
         return timeline_service.add_track(
@@ -133,6 +136,7 @@ async def add_clip(
     timeline_id: UUID,
     track_id: UUID,
     clip: ClipSchema,
+    timeline_service: TimelineService = Depends(get_timeline_service),
 ):
     try:
         return timeline_service.add_clip(
@@ -154,6 +158,7 @@ async def remove_clip(
     timeline_id: UUID,
     track_id: UUID,
     clip_id: UUID,
+    timeline_service: TimelineService = Depends(get_timeline_service),
 ):
     try:
         return timeline_service.remove_clip(
@@ -176,6 +181,7 @@ async def move_clip(
     track_id: UUID,
     clip_id: UUID,
     request: MoveClipRequest,
+    timeline_service: TimelineService = Depends(get_timeline_service),
 ):
     try:
         return timeline_service.move_clip(

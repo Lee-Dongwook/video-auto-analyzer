@@ -1,9 +1,12 @@
 from uuid import uuid4
 
 from app.domains.jobs.dependencies import get_job_service
-from app.domains.jobs.schemas import JobType
+from app.domains.jobs.schemas import JobType, JobStatus
+from app.domains.timeline.schemas import TimelineSchema
 from app.domains.video.analysis.tasks import analyze_video_task
 from app.infrastructure.queue.tasks.demo import simulate_progress
+from app.domains.video.rendering.schemas import RenderRequest
+from app.domains.video.rendering.tasks import render_video
 
 def dispatch_demo_job() -> str:
     job_service = get_job_service()
@@ -63,4 +66,39 @@ def dispatch_analysis_job(video_id: str) -> str:
         )
         raise
 
+    return job_id
+
+def dispatch_rendering_job(
+    timeline: TimelineSchema,
+    request: RenderRequest,
+) -> str:
+    job_service = get_job_service()
+
+    job_id = str(uuid4())
+    task_id = str(uuid4())
+
+    job_service.create_job_with_id(
+        job_id=job_id,
+        task_id=task_id,
+        job_type=JobType.RENDERING,
+    )
+
+    try:
+        render_video.apply_async(
+            kwargs={
+                "job_id": job_id,
+                "timeline_data": timeline.model_dump(mode="json"),
+                "request_data": request.model_dump(mode="json"),
+            },
+            task_id=task_id,
+            queue="rendering",
+        )
+    except Exception:
+        job_service.update_status(
+            job_id,
+            JobStatus.FAILED,
+            error="Failed to dispatch rendering task.",
+        )
+        raise
+    
     return job_id
