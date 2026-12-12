@@ -2,7 +2,6 @@
 from uuid import UUID
 
 from app.domains.rendering.schemas import RenderJobSchema
-from app.domains.rendering.repositories.base import RenderRepository
 
 
 class InMemoryRenderRepository:

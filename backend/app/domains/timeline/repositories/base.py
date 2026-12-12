@@ -3,6 +3,7 @@ from uuid import UUID
 
 from app.domains.timeline.schemas import TimelineSchema
 
+
 class TimelineRepository(Protocol):
     def create(self, timeline: TimelineSchema) -> TimelineSchema:
         ...

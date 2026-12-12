@@ -4,6 +4,7 @@ from uuid import uuid4
 from app.domains.jobs.repository import JobRepository
 from app.domains.jobs.schemas import JobRecord, JobStatus, JobType
 
+
 class JobNotFoundError(LookupError):
     pass
 
@@ -122,7 +123,7 @@ class JobService:
         self.repository.save(job)
         return job
     
-    def lists_jobs(self) -> list[JobRecord]:
+    def list_jobs(self) -> list[JobRecord]:
         return self.repository.list()
 
     def cancel_job(self, job_id: str) -> JobRecord:
@@ -147,12 +148,12 @@ class JobService:
             job_id,
             JobStatus.CANCELLED,
         )
-   
-   def update_progess(
+
+    def update_progress(
         self,
         job_id: str,
         progress: int,
-   ) -> JobRecord:
+    ) -> JobRecord:
         if not 0 <= progress <= 100:
             raise ValueError("Progress must be between 0 and 100.")
         

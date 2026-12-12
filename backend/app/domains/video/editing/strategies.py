@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import Literal
 
-
 EditingFormat = Literal[
     "shorts",
     "long_form",

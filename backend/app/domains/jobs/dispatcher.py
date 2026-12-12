@@ -1,12 +1,13 @@
 from uuid import uuid4
 
 from app.domains.jobs.dependencies import get_job_service
-from app.domains.jobs.schemas import JobType, JobStatus
+from app.domains.jobs.schemas import JobStatus, JobType
 from app.domains.timeline.schemas import TimelineSchema
 from app.domains.video.analysis.tasks import analyze_video_task
-from app.infrastructure.queue.tasks.demo import simulate_progress
 from app.domains.video.rendering.schemas import RenderRequest
 from app.domains.video.rendering.tasks import render_video
+from app.infrastructure.queue.tasks.demo import simulate_progress
+
 
 def dispatch_demo_job() -> str:
     job_service = get_job_service()

@@ -3,6 +3,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+
 class JobType(StrEnum):
     ANALYSIS = "analysis"
     RENDERING = "rendering"

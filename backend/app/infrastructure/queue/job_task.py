@@ -1,11 +1,10 @@
 import logging
 from typing import Any
 
+from app.domains.jobs.dependencies import get_job_service
+from app.domains.jobs.schemas import JobStatus
 from celery import Task
 from celery.exceptions import Ignore
-
-from app.domains.jobs.schemas import JobStatus
-from app.domains.jobs.service import get_job_service
 
 logger = logging.getLogger(__name__)
 

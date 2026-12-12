@@ -1,17 +1,16 @@
 
 from app.domains.video.context.schemas import UnifiedVideoContext
-from app.domains.video.schemas import VideoIntelligenceResponse
-
 from app.domains.video.editing.schemas import (
+    CaptionCue,
+    EditingInstruction,
     EditingPlan,
     EditingSegment,
-    EditingInstruction,
-    CaptionCue,
 )
 from app.domains.video.editing.strategies import (
     EditingStrategy,
     get_editing_strategy,
 )
+from app.domains.video.schemas import VideoIntelligenceResponse
 
 
 class EditingPlanner:

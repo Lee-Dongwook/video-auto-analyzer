@@ -6,9 +6,9 @@ from uuid import uuid4
 
 from app.core.security.path_validator import validate_storage_path
 from app.domains.timeline.schemas import ClipType, TimelineSchema
-from app.domains.video.service import STORAGE_DIR, VideoService
 from app.domains.video.rendering.ffmpeg_builder import FFmpegCommandBuilder
 from app.domains.video.rendering.schemas import RenderRequest, RenderResult
+from app.domains.video.service import STORAGE_DIR, VideoService
 
 RENDER_DIR = STORAGE_DIR.parent / "renders"
 

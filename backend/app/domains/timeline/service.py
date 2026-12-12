@@ -2,8 +2,10 @@ import json
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import HTTPException
-
+from app.domains.timeline.repositories import (
+    InMemoryTimelineRepository,
+    TimelineRepository,
+)
 from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
@@ -20,11 +22,7 @@ from app.domains.timeline.schemas import (
     TransferClipRequest,
     TrimClipRequest,
 )
-
-from app.domains.timeline.repositories import (
-    InMemoryTimelineRepository,
-    TimelineRepository,
-)
+from fastapi import HTTPException
 
 
 class TimelineService:

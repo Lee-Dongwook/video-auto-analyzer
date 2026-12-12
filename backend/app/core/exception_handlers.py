@@ -31,7 +31,7 @@ async def validation_exception_handler(
     exc: RequestValidationError,
 ):
     return JSONResponse(
-        stauts_code=422,
+        status_code=422,
         content={
             "code": "VALIDATION_ERROR",
             "message": "Request validation failed",

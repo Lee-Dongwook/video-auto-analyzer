@@ -1,5 +1,4 @@
 import pytest
-
 from app.domains.jobs.repository import InMemoryJobRepository
 from app.domains.jobs.schemas import JobStatus, JobType
 from app.domains.jobs.service import (

@@ -1,14 +1,11 @@
 import pytest
-
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-
-from app.domains.jobs.models import JobModel
 from app.domains.jobs.postgres_repository import (
     PostgresJobRepository,
 )
-from app.domains.jobs.schemas import JobRecord, JobType, JobStatus
+from app.domains.jobs.schemas import JobRecord, JobStatus, JobType
 from app.infrastructure.database.base import Base
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 
 @pytest.fixture

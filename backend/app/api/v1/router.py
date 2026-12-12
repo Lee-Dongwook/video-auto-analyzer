@@ -1,15 +1,14 @@
+from app.api.routes.queue import router as queue_router
 from app.api.v1.health import router as health_router
 from app.domains.chat.router import router as chat_router
 from app.domains.content.router import router as content_router
 from app.domains.execution.router import router as execution_router
-from app.domains.timeline.router import router as timeline_router
-from app.domains.video.router import router as video_router
-from app.domains.video.analysis.router import router as analysis_router
-from app.api.routes.queue import router as queue_router
 from app.domains.jobs.router import router as jobs_router
-from app.domains.video.rendering.router import router as video_rendering_router
 from app.domains.rendering.router import router as rendering_router
-
+from app.domains.timeline.router import router as timeline_router
+from app.domains.video.analysis.router import router as analysis_router
+from app.domains.video.rendering.router import router as video_rendering_router
+from app.domains.video.router import router as video_router
 from fastapi import APIRouter
 
 api_router = APIRouter()

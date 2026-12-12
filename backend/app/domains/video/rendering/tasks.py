@@ -1,12 +1,12 @@
 from typing import Any
 
 from app.domains.jobs.dependencies import get_job_service
-from app.domains.jobs.schemas import JobStatus
 from app.domains.timeline.schemas import TimelineSchema
 from app.domains.video.rendering.schemas import RenderRequest
 from app.domains.video.rendering.service import RenderingService
 from app.infrastructure.queue.celery_app import celery_app
 from app.infrastructure.queue.job_task import JobTask
+
 
 @celery_app.task(
     bind=True,

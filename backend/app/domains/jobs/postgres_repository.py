@@ -1,9 +1,9 @@
-from sqlalchemy import select, update
-from sqlalchemy.orm import sessionmaker
-
 from app.domains.jobs.models import JobModel
 from app.domains.jobs.schemas import JobRecord, JobStatus, JobType
 from app.infrastructure.database.session import get_session_factory
+from sqlalchemy import select, update
+from sqlalchemy.orm import sessionmaker
+
 
 class PostgresJobRepository:
     def __init__(

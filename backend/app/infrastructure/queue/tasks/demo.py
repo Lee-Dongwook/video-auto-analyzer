@@ -1,9 +1,10 @@
 import time
 from typing import Any
 
+from app.domains.jobs.dependencies import get_job_service
 from app.infrastructure.queue.celery_app import celery_app
 from app.infrastructure.queue.job_task import JobTask
-from app.domains.jobs.dependencies import get_job_service
+
 
 @celery_app.task(
     bind=True,

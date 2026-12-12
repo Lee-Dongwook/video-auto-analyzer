@@ -6,6 +6,7 @@ import pytest
 from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
+    MoveClipRequest,
     SceneSegmentSchema,
     TimelineSchema,
     TrackSchema,
@@ -81,7 +82,7 @@ def test_add_track(
     )
 
     assert len(result.tracks) == 1
-    assert result.tracks[0].id == video_track.id
+    assert result.tracks[0].name == video_track.name
 
 
 def test_add_clip(
@@ -91,7 +92,7 @@ def test_add_clip(
     video_clip,
 ):
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, video_track)
+    video_track = timeline_service.add_track(timeline.id, video_track).tracks[-1]
 
     result = timeline_service.add_clip(
         timeline.id,
@@ -108,7 +109,7 @@ def test_add_clip_with_wrong_type(
     video_track,
 ):
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, video_track)
+    video_track = timeline_service.add_track(timeline.id, video_track).tracks[-1]
 
     audio_clip = ClipSchema(
         source_video_id=uuid4(),
@@ -133,7 +134,7 @@ def test_add_overlapping_clip(
     video_clip,
 ):
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, video_track)
+    video_track = timeline_service.add_track(timeline.id, video_track).tracks[-1]
     timeline_service.add_clip(
         timeline.id,
         video_track.id,
@@ -163,7 +164,7 @@ def test_remove_clip(
     video_clip,
 ):
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, video_track)
+    video_track = timeline_service.add_track(timeline.id, video_track).tracks[-1]
     timeline_service.add_clip(
         timeline.id,
         video_track.id,
@@ -186,7 +187,7 @@ def test_move_clip(
     video_clip,
 ):
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, video_track)
+    video_track = timeline_service.add_track(timeline.id, video_track).tracks[-1]
     timeline_service.add_clip(
         timeline.id,
         video_track.id,
@@ -197,7 +198,7 @@ def test_move_clip(
         timeline.id,
         video_track.id,
         video_clip.id,
-        timeline_start=10,
+        MoveClipRequest(timeline_start=10),
     )
 
     moved_clip = result.tracks[0].clips[0]
@@ -214,14 +215,14 @@ def test_timeline_duration(
     video_clip,
 ):
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, video_track)
-    timeline_service.add_clip(
+    video_track = timeline_service.add_track(timeline.id, video_track).tracks[-1]
+    result = timeline_service.add_clip(
         timeline.id,
         video_track.id,
         video_clip,
     )
 
-    assert timeline.duration == 5
+    assert result.duration == 5
 
 def test_update_timeline(
     timeline_service,
@@ -252,7 +253,7 @@ def test_update_timeline_with_different_id(
         update={"id": uuid4()}
     )
 
-    with pytest.raises(ValueError, match="ID cannot be changed"):
+    with pytest.raises(ValueError, match="ID mismatch"):
         timeline_service.update_timeline(
             timeline.id,
             updated,
@@ -277,7 +278,7 @@ def test_add_scenes_as_clips(
     video_track,
 ):
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, video_track)
+    video_track = timeline_service.add_track(timeline.id, video_track).tracks[-1]
 
     source_video_id = uuid4()
 
@@ -329,7 +330,7 @@ def test_add_scenes_to_audio_track(
     )
 
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, audio_track)
+    audio_track = timeline_service.add_track(timeline.id, audio_track).tracks[-1]
 
     with pytest.raises(ValueError, match="video tracks"):
         timeline_service.add_scenes_as_clips(
@@ -346,7 +347,7 @@ def test_add_scenes_with_overlapping_ranges(
     video_track,
 ):
     timeline_service.create_timeline(timeline)
-    timeline_service.add_track(timeline.id, video_track)
+    video_track = timeline_service.add_track(timeline.id, video_track).tracks[-1]
 
     scenes = [
         SceneSegmentSchema(
@@ -371,7 +372,7 @@ def test_add_scenes_with_overlapping_ranges(
             scenes=scenes,
         )
 
-    assert timeline.tracks[0].clips == []
+    assert timeline_service.get_timeline(timeline.id).tracks[0].clips == []
 
 def test_create_timeline_from_scene_file(timeline_service, tmp_path):
     project_id = uuid4()

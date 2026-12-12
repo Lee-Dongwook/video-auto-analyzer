@@ -1,9 +1,9 @@
 from functools import lru_cache
 
+from app.core.config import settings
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.config import settings
 
 @lru_cache
 def get_engine():

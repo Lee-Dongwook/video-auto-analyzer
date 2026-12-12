@@ -1,15 +1,15 @@
-from celery.result import AsyncResult
-from fastapi import APIRouter, HTTPException
 from uuid import uuid4
 
 from app.domains.jobs.dependencies import get_job_service
 from app.domains.jobs.schemas import JobType
-from app.infrastructure.queue.celery_app import celery_app
-from app.infrastructure.queue.tasks.health import ping
 from app.domains.jobs.service import (
     InvalidJobTransitionError,
     JobNotFoundError,
 )
+from app.infrastructure.queue.celery_app import celery_app
+from app.infrastructure.queue.tasks.health import ping
+from celery.result import AsyncResult
+from fastapi import APIRouter, HTTPException
 
 router = APIRouter(prefix="/queue", tags=["Queue"])
 

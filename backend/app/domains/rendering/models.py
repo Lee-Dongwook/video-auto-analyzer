@@ -2,10 +2,9 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, JSON, String, Uuid
-from sqlalchemy.orm import Mapped, mapped_column
-
 from app.infrastructure.database.base import Base
+from sqlalchemy import JSON, DateTime, ForeignKey, String, Uuid
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class RenderJobModel(Base):
@@ -19,7 +18,6 @@ class RenderJobModel(Base):
 
     project_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("projects.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

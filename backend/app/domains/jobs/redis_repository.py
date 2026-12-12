@@ -1,9 +1,9 @@
 import json
 
-from redis import Redis
-
 from app.domains.jobs.repository import JobRepository
 from app.domains.jobs.schemas import JobRecord
+from redis import Redis
+
 
 class RedisJobRepository(JobRepository):
     def __init__(

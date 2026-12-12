@@ -1,10 +1,9 @@
 
 import pytest
-from pydantic import ValidationError
-
 from app.domains.video.editing.schemas import (
     EditingInstruction,
 )
+from pydantic import ValidationError
 
 
 def test_highlight_instruction_validates_parameters():

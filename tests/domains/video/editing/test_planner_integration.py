@@ -1,6 +1,6 @@
 from dataclasses import replace
-import pytest
 
+import pytest
 from app.domains.video.context.schemas import (
     EvidenceReference,
     UnifiedVideoContext,
@@ -8,8 +8,8 @@ from app.domains.video.context.schemas import (
     VisualContext,
 )
 from app.domains.video.editing.planner import EditingPlanner
+from app.domains.video.editing.strategies import EditingStrategy, get_editing_strategy
 from app.domains.video.editing.validator import EditingPlanValidator
-from app.domains.video.editing.strategies import get_editing_strategy, EditingStrategy
 from app.domains.video.schemas import (
     KeyEvent,
     KeyEventEvidence,
@@ -192,52 +192,6 @@ def test_long_form_plan_preserves_chronological_order():
 
     assert source_starts == sorted(source_starts)
     assert plan.segments[0].title == "Introduction"
-
-
-def test_hook_selection_prefers_earlier_event_when_importance_is_equal():
-    intelligence = create_intelligence()
-
-    intelligence.temporal_events = [
-        KeyEvent(
-            title="Later Event",
-            description="An important later event",
-            start_seconds=15.0,
-            end_seconds=18.0,
-            event_type="visual",
-            importance=5,
-            evidence_refs=[
-                KeyEventEvidence(
-                    source="scenes",
-                    locator="scene:1",
-                )
-            ],
-        ),
-        KeyEvent(
-            title="Earlier Event",
-            description="An important earlier event",
-            start_seconds=5.0,
-            end_seconds=8.0,
-            event_type="visual",
-            importance=5,
-            evidence_refs=[
-                KeyEventEvidence(
-                    source="scenes",
-                    locator="scene:0",
-                )
-            ],
-        ),
-    ]
-
-    planner = EditingPlanner()
-    strategy = get_editing_strategy("shorts")
-
-    selected_events = planner._select_events(
-        intelligence=intelligence,
-        strategy=strategy,
-    )
-
-    assert selected_events[0].title == "Earlier Event"
-    assert hook_event.title == "Earlier Event"
 
 
 def test_hook_selection_prefers_earlier_event_when_importance_is_equal():

@@ -1,11 +1,10 @@
 from typing import Any
 
-from celery import shared_task
-
+from app.domains.video.analysis.progress import AnalysisProgressReporter
+from app.domains.video.service import VideoService
 from app.infrastructure.queue.celery_app import celery_app
 from app.infrastructure.queue.job_task import JobTask
-from app.domains.video.service import VideoService
-from app.domains.video.analysis.progress import AnalysisProgressReporter
+
 
 @celery_app.task(
     bind=True,

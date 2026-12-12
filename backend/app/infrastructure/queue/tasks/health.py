@@ -1,8 +1,8 @@
-from celery import Task
-
 from app.domains.jobs.dependencies import get_job_service
 from app.domains.jobs.schemas import JobStatus
 from app.infrastructure.queue.celery_app import celery_app
+from celery import Task
+
 
 class JobTask(Task):
     abstract = True

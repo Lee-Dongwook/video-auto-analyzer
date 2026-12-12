@@ -1,6 +1,7 @@
 from app.domains.video.context.schemas import UnifiedVideoContext
 from app.domains.video.editing.schemas import EditingPlan
 
+
 class EditingPlanValidator:
 
     def validate(

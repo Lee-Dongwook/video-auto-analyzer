@@ -1,9 +1,6 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.orm import sessionmaker
-
 from app.domains.timeline.models import (
     TimelineClipModel,
     TimelineModel,
@@ -17,6 +14,8 @@ from app.domains.timeline.schemas import (
     TrackType,
 )
 from app.infrastructure.database.session import get_session_factory
+from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
 
 
 class PostgresTimelineRepository:

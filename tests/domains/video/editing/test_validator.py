@@ -1,11 +1,10 @@
 
 import pytest
-
 from app.domains.video.context.schemas import UnifiedVideoContext
 from app.domains.video.editing.schemas import (
+    EditingInstruction,
     EditingPlan,
     EditingSegment,
-    EditingInstruction,
 )
 from app.domains.video.editing.validator import EditingPlanValidator
 

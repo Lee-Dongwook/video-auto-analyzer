@@ -1,11 +1,8 @@
-from fastapi import APIRouter, HTTPException, status
-
 from app.domains.jobs.dependencies import get_job_service
 from app.domains.jobs.dispatcher import dispatch_demo_job
-from app.domains.jobs.schemas import (
-    JobCreateResponse,
-    JobDetailResponse,
-)
+from app.domains.jobs.schemas import JobCreateResponse, JobRecord
+from app.domains.jobs.service import JobNotFoundError
+from fastapi import APIRouter, HTTPException, status
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
 
@@ -29,18 +26,13 @@ def create_demo_job() -> JobCreateResponse:
 
 @router.get(
     "/{job_id}",
-    response_model=JobDetailResponse,
+    response_model=JobRecord,
 )
-def get_job(job_id: str) -> JobDetailResponse:
+def get_job(job_id: str) -> JobRecord:
     try:
         return get_job_service().get_job(job_id)
-    except Exception as exc:
-        from app.domains.jobs.service import JobNotFoundError
-
-        if isinstance(exc, JobNotFoundError):
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Job not found.",
-            ) from exc
-
-        raise
+    except JobNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Job not found.",
+        ) from exc

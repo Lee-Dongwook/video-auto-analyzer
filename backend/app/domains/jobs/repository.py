@@ -3,6 +3,7 @@ from typing import Protocol
 
 from app.domains.jobs.schemas import JobRecord, JobStatus
 
+
 class JobRepository(Protocol):
     def save(self, job: JobRecord) -> None:
         ...

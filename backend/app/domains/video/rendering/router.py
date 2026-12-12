@@ -1,13 +1,12 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
-
 from app.domains.jobs.dependencies import get_job_service
 from app.domains.jobs.dispatcher import dispatch_rendering_job
 from app.domains.jobs.schemas import JobCreateResponse
 from app.domains.timeline.dependencies import get_timeline_service
 from app.domains.timeline.service import TimelineService
 from app.domains.video.rendering.schemas import RenderRequest
+from fastapi import APIRouter, Depends, HTTPException, status
 
 router = APIRouter(
     prefix="/rendering",

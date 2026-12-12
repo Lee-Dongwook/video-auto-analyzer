@@ -14,18 +14,17 @@ from app.core.runtime.analysis_cache import AnalysisCache
 from app.core.runtime.resource_manager import resource_manager
 from app.core.security.file_validator import FileValidator
 from app.core.security.path_validator import validate_storage_path
+from app.domains.video.analysis.progress import AnalysisProgressReporter
 from app.domains.video.audio_extractor import AudioExtractor
 from app.domains.video.audio_transcriber import AudioTranscriber
 from app.domains.video.context.builder import UnifiedContextBuilder
+from app.domains.video.context.schemas import UnifiedVideoContext
 from app.domains.video.intelligence_analyzer import (
     VideoIntelligenceAnalyzer,
 )
 from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
+from app.domains.video.schemas import VideoIntelligenceResponse
 from app.domains.video.visual_analyzer import VisualAnalyzer
-from app.domains.video.analysis.progress import AnalysisProgressReporter
-from app.domains.video.context.schemas import UnifiedVideoContext
-
-from backend.app.domains.video.schemas import VideoIntelligenceResponse
 from fastapi import HTTPException, UploadFile
 
 logger = logging.getLogger(__name__)
@@ -606,7 +605,11 @@ class VideoService:
 
         return result
 
-    def analyze_video(self, video_id: str, progress_reporter: AnalysisProgressReporter | None = None,) -> dict:
+    def analyze_video(
+        self,
+        video_id: str,
+        progress_reporter: AnalysisProgressReporter | None = None,
+    ) -> dict:
         metadata = self.get_video_metadata(video_id)
 
         save_analysis_result(

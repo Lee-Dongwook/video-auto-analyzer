@@ -1,5 +1,5 @@
 from app.domains.jobs.repository import InMemoryJobRepository
-from app.domains.jobs.schemas import JobRecord, JobType, JobStatus
+from app.domains.jobs.schemas import JobRecord, JobStatus, JobType
 
 
 def test_repository_saves_and_retrieves_job():

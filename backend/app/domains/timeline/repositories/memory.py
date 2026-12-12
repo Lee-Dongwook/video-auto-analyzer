@@ -2,6 +2,7 @@ from uuid import UUID
 
 from app.domains.timeline.schemas import TimelineSchema
 
+
 class InMemoryTimelineRepository:
     def __init__(self) -> None:
         self._timelines: dict[UUID, TimelineSchema] = {}

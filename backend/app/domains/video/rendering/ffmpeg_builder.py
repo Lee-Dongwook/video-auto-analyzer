@@ -8,6 +8,7 @@ from app.domains.timeline.schemas import (
 )
 from app.domains.video.rendering.schemas import RenderRequest
 
+
 class FFmpegCommandBuilder:
     def build(
         self,

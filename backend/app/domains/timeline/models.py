@@ -1,4 +1,5 @@
 
+from app.infrastructure.database.base import Base
 from sqlalchemy import (
     Float,
     ForeignKey,
@@ -6,8 +7,6 @@ from sqlalchemy import (
     String,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.infrastructure.database.base import Base
 
 
 class TimelineModel(Base):

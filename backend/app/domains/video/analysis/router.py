@@ -1,8 +1,7 @@
-from fastapi import APIRouter, status
-
 from app.domains.jobs.dependencies import get_job_service
 from app.domains.jobs.dispatcher import dispatch_analysis_job
 from app.domains.jobs.schemas import JobCreateResponse
+from fastapi import APIRouter, status
 
 router = APIRouter(prefix="/videos", tags=["Video Analysis"])
 

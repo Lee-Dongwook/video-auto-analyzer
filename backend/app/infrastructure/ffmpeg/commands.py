@@ -4,16 +4,14 @@ from pathlib import Path
 from app.domains.rendering.schemas import (
     RenderFormat,
     RenderQuality,
-    RenderResolution,
     RenderRequest,
+    RenderResolution,
 )
-
 from app.domains.timeline.schemas import (
     ClipType,
     TimelineSchema,
     TrackType,
 )
-
 
 RESOLUTION_MAP: dict[RenderResolution, tuple[int, int]] = {
     RenderResolution.SD_480P: (854, 480),

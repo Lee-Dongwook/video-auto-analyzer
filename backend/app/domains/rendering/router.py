@@ -1,15 +1,13 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
-
 from app.domains.rendering.dependencies import get_rendering_service
 from app.domains.rendering.schemas import (
     RenderJobSchema,
     RenderRequest,
 )
 from app.domains.rendering.service import RenderingService
-
+from fastapi import APIRouter, Depends, HTTPException, status
 
 router = APIRouter(
     prefix="/rendering",

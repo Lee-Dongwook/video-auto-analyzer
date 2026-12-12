@@ -1,6 +1,5 @@
 
 import pytest
-
 from app.domains.video.editing.strategies import (
     EDITING_STRATEGIES,
     get_editing_strategy,

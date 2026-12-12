@@ -1,3 +1,7 @@
+from app.domains.timeline.dependencies import get_timeline_service
+from app.domains.video.editing.schemas import CreateProductionRequest
+from app.domains.video.pipeline.schemas import VideoProductionResponse
+from app.domains.video.pipeline.service import VideoProductionPipeline
 from app.domains.video.schemas import (
     AudioAnalysisResponse,
     SceneDetectionResponse,
@@ -7,11 +11,6 @@ from app.domains.video.schemas import (
     VideoVisualAnalysisResponse,
 )
 from app.domains.video.service import VideoService
-from app.domains.video.editing.schemas import CreateProductionRequest
-from app.domains.video.pipeline.schemas import VideoProductionResponse
-from app.domains.video.pipeline.service import VideoProductionPipeline
-from app.domains.timeline.dependencies import get_timeline_service
-
 from fastapi import APIRouter, File, UploadFile
 
 router = APIRouter(prefix="/videos", tags=["Video"])

@@ -1,13 +1,17 @@
 import pytest
-from app.domains.timeline.router import timeline_service
+from app.domains.timeline.dependencies import get_timeline_service
+from app.domains.timeline.repositories import InMemoryTimelineRepository
+from app.domains.timeline.service import TimelineService
 from app.main import app
 from fastapi.testclient import TestClient
 
 
 @pytest.fixture
 def client():
-    timeline_service._timelines.clear()
-    return TestClient(app)
+    service = TimelineService(repository=InMemoryTimelineRepository())
+    app.dependency_overrides[get_timeline_service] = lambda: service
+    yield TestClient(app)
+    app.dependency_overrides.pop(get_timeline_service, None)
 
 
 def test_create_timeline(client):

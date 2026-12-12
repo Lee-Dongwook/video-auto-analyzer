@@ -1,7 +1,6 @@
+from app.core.config import settings
 from celery import Celery
 from kombu import Queue
-
-from app.core.config import settings
 
 celery_app = Celery(
     "ai_video_platform",

@@ -1,13 +1,12 @@
 from functools import lru_cache
 
-from redis import Redis
-
 from app.core.config import settings
-from app.domains.jobs.redis_repository import RedisJobRepository
 from app.domains.jobs.postgres_repository import (
     PostgresJobRepository,
 )
 from app.domains.jobs.service import JobService
+from redis import Redis
+
 
 @lru_cache
 def get_redis_client() -> Redis:

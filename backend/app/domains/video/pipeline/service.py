@@ -1,15 +1,16 @@
 from uuid import UUID
 
+from app.domains.timeline.schemas import TimelineSchema
+from app.domains.timeline.service import TimelineService
 from app.domains.video.context.schemas import UnifiedVideoContext
-from app.domains.video.schemas import VideoIntelligenceResponse
-from app.domains.video.editing.planner import EditingPlanner
-from app.domains.video.editing.schemas import EditingFormat
 from app.domains.video.converters.editing_plan_to_timeline import (
     convert_editing_plan_to_timeline,
 )
-from app.domains.timeline.schemas import TimelineSchema
-from app.domains.timeline.service import TimelineService
+from app.domains.video.editing.planner import EditingPlanner
+from app.domains.video.editing.schemas import EditingFormat
 from app.domains.video.pipeline.schemas import VideoProductionResponse
+from app.domains.video.schemas import VideoIntelligenceResponse
+
 
 class VideoProductionPipeline:
     def __init__(

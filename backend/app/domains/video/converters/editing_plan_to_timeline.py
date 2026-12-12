@@ -1,6 +1,5 @@
 from uuid import UUID
 
-from app.domains.video.editing.schemas import EditingPlan
 from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
@@ -9,6 +8,8 @@ from app.domains.timeline.schemas import (
     TrackSchema,
     TrackType,
 )
+from app.domains.video.editing.schemas import EditingPlan
+
 
 def convert_editing_plan_to_timeline(
     plan: EditingPlan,

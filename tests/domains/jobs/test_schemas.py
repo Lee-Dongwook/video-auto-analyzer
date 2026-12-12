@@ -1,11 +1,10 @@
 import pytest
-from pydantic import ValidationError
-
 from app.domains.jobs.schemas import (
     JobRecord,
     JobStatus,
     JobType,
 )
+from pydantic import ValidationError
 
 
 @pytest.fixture
