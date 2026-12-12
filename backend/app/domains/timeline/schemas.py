@@ -60,6 +60,21 @@ class TrackSchema(BaseModel):
                     f"to {self.type.value} track"
                 )
         return self
+class TimelineCaptionSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1)
+    start_seconds: float = Field(ge=0)
+    end_seconds: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def validate_time_range(self):
+        if self.end_seconds <= self.start_seconds:
+            raise ValueError(
+                "end_seconds must be greater than start_seconds."
+            )
+        
+        return self
 
 class TimelineSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -71,6 +86,7 @@ class TimelineSchema(BaseModel):
     name: str = "Untitled Timeline"
 
     tracks: list[TrackSchema] = Field(default_factory=list)
+    captions: list[TimelineCaptionSchema] = Field(default_factory=list)
 
     @property
     def duration(self) -> float:
