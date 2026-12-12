@@ -10,6 +10,7 @@ from app.domains.video.analysis.router import router as analysis_router
 from app.domains.video.rendering.router import router as video_rendering_router
 from app.domains.video.router import router as video_router
 from app.domains.discovery.search.router import router as discovery_search_router
+from app.domains.discovery.references.router import router as reference_router
 
 from fastapi import APIRouter
 
@@ -27,3 +28,4 @@ api_router.include_router(analysis_router)
 api_router.include_router(video_rendering_router)
 api_router.include_router(rendering_router)
 api_router.include_router(discovery_search_router)
+api_router.include_router(reference_router)

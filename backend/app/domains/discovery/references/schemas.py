@@ -5,6 +5,8 @@ from pydantic import BaseModel, ConfigDict
 
 from app.domains.discovery.content.schemas import (
     ContentPlatform,
+    ContentMetadata,
+    ResolvedContent,
 )
 
 
@@ -43,3 +45,8 @@ class ReferenceVideoSchema(BaseModel):
     access_status: str
     created_at: datetime
     updated_at: datetime
+
+class SaveReferenceRequest(BaseModel):
+    project_id: str
+    content: ResolvedContent
+    metadata: ContentMetadata
