@@ -25,7 +25,7 @@ class FFmpegCommandBuilder:
         self._validate_clip_sequence(video_clips)
 
         source_ids = list(
-            dict.fromkeys(clip.source_video_id for clip in video_clips)
+            dict.fromkeys(str(clip.source_video_id) for clip in video_clips)
         )
 
         missing_sources = [
@@ -40,7 +40,7 @@ class FFmpegCommandBuilder:
             )
         
         command = ["ffmpeg", "-y"]
-        input_indexes = {}
+        input_indexes: dict[str, int] = {}
 
         for source_id in source_ids:
             input_indexes[source_id] = len(input_indexes)
@@ -52,9 +52,23 @@ class FFmpegCommandBuilder:
             request=request,
         )
 
+        filters.extend(
+            self._build_audio_filters(
+                video_clips=video_clips,
+                input_indexes=input_indexes,
+            )
+        )
+
+        count = len(video_clips)
+
         filters.append(
-            f"{''.join(f'[v{i}]' for i in range(len(video_clips)))}"
-            f"concat=n={len(video_clips)}:v=1:a=0[vout]"
+            f"{''.join(f'[v{i}]' for i in range(count))}"
+            f"concat=n={count}:v=1:a=0[vout]"
+        )
+
+        filters.append(
+            f"{''.join(f'[a{i}]' for i in range(count))}"
+            f"concat=n={count}:v=0:a=1[aout]"
         )
 
         if request.subtitle_mode in {"burn_in", "both"}:
@@ -83,15 +97,16 @@ class FFmpegCommandBuilder:
                 ";".join(filters),
                 "-map",
                 output_label,
+                "-map",
+                "[aout]",
                 "-c:v",
                 request.video_codec,
+                "-c:a",
+                request.audio_codec,
             ]
         )
 
-        if request.fps is not None:
-            command.extend(["-r", str(request.fps)])
-        
-        command.append(str(output_path))
+        command.extend(["-shortest", str(output_path)])
 
         return command
 
@@ -140,7 +155,8 @@ class FFmpegCommandBuilder:
         filters = []
 
         for index, clip in enumerate(video_clips):
-            input_index = input_indexes[clip.source_video_id]
+            source_id = str(clip.source_video_id)
+            input_index = input_indexes[source_id]
 
             chain = [
                 f"[{input_index}:v:0]",
@@ -177,6 +193,33 @@ class FFmpegCommandBuilder:
 
             filters.append(",".join(chain))
         
+        return filters
+    
+    def _build_audio_filters(
+        self,
+        video_clips,
+        input_indexes: dict[str, int],
+    ) -> list[str]:
+        filters = []
+
+        for index, clip in enumerate(video_clips):
+            source_id = str(clip.source_video_id)
+            input_index = input_indexes[source_id]
+
+            chain = [
+                f"[{input_index}:a:0]",
+                (
+                    f"atrim=start={clip.source_start}:"
+                    f"end={clip.source_end}"
+                ),
+                "asetpts=PTS-STARTPTS",
+                "aresample=44100",
+                "aformat=sample_rates=44100:channel_layouts=stereo",
+                f"[a{index}]",
+            ]
+
+            filters.append(",".join(chain))
+
         return filters
     
     def _build_subtitle_filter(
