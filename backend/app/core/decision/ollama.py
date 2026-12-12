@@ -1,5 +1,6 @@
 from typing import Any
 
+from app.core.config import settings
 from app.core.decision.base import DecisionProvider
 from app.core.schemas import SupervisorDecision
 from langchain_core.prompts import ChatPromptTemplate
@@ -139,6 +140,10 @@ Include:
 - clarification_needed
 - clarification_question
 
+requirements must contain only constraints the user explicitly stated
+(e.g. platform, length, style). Use {} if there are none.
+Do not copy source video IDs, project ID or agent names into requirements.
+
 Each execution step must include:
 - agent
 - action
@@ -158,6 +163,7 @@ class OllamaDecisionProvider(DecisionProvider):
         self.llm = ChatOllama(
             model=model,
             temperature=temperature,
+            base_url=settings.ollama_base_url,
         ).with_structured_output(SupervisorDecision)
         
         self.prompt = ChatPromptTemplate.from_messages(
