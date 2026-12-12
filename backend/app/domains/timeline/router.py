@@ -182,25 +182,19 @@ async def remove_clip(
     "/{timeline_id}/tracks/{track_id}/clips/{clip_id}/move",
     response_model=TimelineSchema,
 )
-async def move_clip(
+def move_clip(
     timeline_id: UUID,
     track_id: UUID,
     clip_id: UUID,
     request: MoveClipRequest,
     timeline_service: TimelineService = Depends(get_timeline_service),
 ):
-    try:
-        return timeline_service.move_clip(
-            timeline_id=timeline_id,
-            track_id=track_id,
-            clip_id=clip_id,
-            timeline_start=request.timeline_start,
-        )
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        )
+    return timeline_service.move_clip(
+        timeline_id=timeline_id,
+        track_id=track_id,
+        clip_id=clip_id,
+        request=request,
+    )
 
 @router.patch(
     "/{timeline_id}/tracks/{track_id}/clips/{clip_id}/trim",

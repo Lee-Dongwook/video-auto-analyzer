@@ -9,6 +9,7 @@ from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
     CreateTrackRequest,
+    MoveClipRequest,
     RenameTimelineRequest,
     ReorderClipRequest,
     ReorderTrackRequest,
@@ -247,11 +248,8 @@ class TimelineService:
         timeline_id: UUID,
         track_id: UUID,
         clip_id: UUID,
-        timeline_start: float,
+        request: MoveClipRequest,
     ) -> TimelineSchema:
-        if timeline_start < 0:
-            raise ValueError("timeline_start must be greater than or equal to 0")
-
         timeline = self.get_timeline(timeline_id)
 
         track = next(
@@ -260,39 +258,45 @@ class TimelineService:
         )
 
         if track is None:
-            raise ValueError("Track not found")
-
-        clip = next(
-            (item for item in track.clips if item.id == clip_id),
+            raise HTTPException(
+                status_code=404,
+                detail="Track not found.",
+            )
+        
+        clip_index = next(
+            (
+                index
+                for index, clip in enumerate(track.clips)
+                if clip.id == clip_id
+            ),
             None,
         )
 
-        if clip is None:
-            raise ValueError("Clip not found")
-
-        updated_clip = clip.model_copy(
-            update={"timeline_start": timeline_start}
+        if clip_index is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Clip not found.",
+            )
+        
+        clips = list(track.clips)
+        clips[clip_index] = clips[clip_index].model_copy(
+            update={"timeline_start": request.timeline_start}
         )
 
-        self._validate_clip_overlap(
-            TrackSchema(
-                id=track.id,
-                name=track.name,
-                type=track.type,
-                clips=[
-                    item for item in track.clips
-                    if item.id != clip_id
-                ],
-            ),
-            updated_clip,
-        )
+        updated_track = track.model_copy(update={"clips": clips})
 
-        track.clips = [
-            updated_clip if item.id == clip_id else item
-            for item in track.clips
+        updated_tracks = [
+            updated_track if item.id == track_id else item
+            for item in timeline.tracks
         ]
 
-        return timeline
+        updated_timeline = timeline.model_copy(
+            update={"tracks": updated_tracks}
+        )
+
+        self._timeline[timeline_id] = updated_timeline
+
+        return updated_timeline
     
     def add_scenes_as_clips(
         self,
