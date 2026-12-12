@@ -5,14 +5,16 @@ from app.domains.discovery.search.base import (
     WebSearchResponse,
     WebSearchResult,
 )
-
+from app.domains.discovery.content.resolver import ContentResolver
 
 class SearchService:
     def __init__(
         self,
         provider: WebSearchProvider,
+        content_resolver: ContentResolver | None = None,
     ):
         self.provider = provider
+        self.content_resolver = content_resolver or ContentResolver()
 
     async def search(
         self,
@@ -22,6 +24,13 @@ class SearchService:
 
         results = self._deduplicate_results(response.results)
         results = self._sort_results(results)
+
+        for result in results:
+            resolved = self.content_resolver.resolve(result.url)
+
+            result.platform = resolved.platform.value
+            result.content_type = resolved.content_type.value
+            result.content_id = resolved.content_id
 
         return WebSearchResponse(
             query=response.query,

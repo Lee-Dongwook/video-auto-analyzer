@@ -18,6 +18,9 @@ class WebSearchResult(BaseModel):
     category: str | None = None
     score: float | None = None
     published_at: datetime | None = None
+    platform: str | None = None
+    content_type: str | None = None
+    content_id: str | None = None
 
 class WebSearchResponse(BaseModel):
     query: str
