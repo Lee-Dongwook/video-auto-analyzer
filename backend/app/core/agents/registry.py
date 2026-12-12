@@ -1,14 +1,14 @@
 import logging
 from datetime import datetime, timezone
 from time import perf_counter
-from typing import Any
+from typing import Any, Callable
 
 from app.core.agents.base import BaseAgent
 from app.core.agents.retry import execute_with_retry
 from app.core.agents.video_analysis import VideoAnalysisAgent
 from app.core.agents.video_editing import VideoEditingAgent
 from app.core.schemas import AgentExecutionResult
-from app.core.state import GraphState
+from app.core.state import AgentName, GraphState
 from app.core.tools.context import ToolContext
 from app.core.tools.permissions import AGENT_TOOL_PERMISSIONS
 from app.core.tools.registry import ToolRegistry
@@ -151,7 +151,9 @@ def create_agent_node(agent: BaseAgent):
 
 def create_agent_registry(
     tool_registry: ToolRegistry | None = None,
-):
+    additional_agents: list[BaseAgent] | None = None,
+)-> dict[AgentName, Callable]:
+
     if tool_registry is None:
         tool_registry = ToolRegistry()
     
@@ -195,8 +197,18 @@ def create_agent_registry(
             name="publishing",
         ),
     ]
+    
+    if additional_agents:
+        agents.extend(additional_agents)
+    
+    agent_registry: dict[AgentName, Callable] = {}
 
-    return {
-        agent.name: create_agent_node(agent)
-        for agent in agents
-    }
+    for agent in agents:
+        if agent.name in agent_registry:
+            raise ValueError(
+                f"Duplicate agent registration: {agent.name}"
+            )
+        
+        agent_registry[agent.name] = create_agent_node(agent)
+
+    return agent_registry
