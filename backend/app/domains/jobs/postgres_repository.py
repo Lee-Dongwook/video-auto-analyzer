@@ -100,7 +100,7 @@ class PostgresJobRepository:
 
                 result = session.execute(statement)
 
-                if result.rowCount != 1:
+                if result.rowcount != 1:
                     return None
                 
                 model = session.scalar(
@@ -133,7 +133,7 @@ class PostgresJobRepository:
 
                 result = session.execute(statement)
 
-                if result.rowCount != 1:
+                if result.rowcount != 1:
                     return None
                 
                 model = session.scalar(
@@ -172,7 +172,7 @@ class PostgresJobRepository:
 
                 result = session.execute(statement)
 
-                if result.rowCount != 1:
+                if result.rowcount != 1:
                     return None
                 
                 model = session.scalar(
