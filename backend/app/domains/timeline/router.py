@@ -4,7 +4,9 @@ from fastapi import Depends
 from app.domains.timeline.schemas import (
     ClipSchema,
     CreateTimelineFromScenesRequest,
+    CreateTrackRequest,
     MoveClipRequest,
+    ReorderTrackRequest,
     TimelineSchema,
     TrackSchema,
     TrimClipRequest,
@@ -248,4 +250,39 @@ def reorder_clip(
         track_id=track_id,
         clip_id=clip_id,
         request=request,
+    )
+
+@router.post(
+    "/{timeline_id}/tracks",
+    response_model=TimelineSchema,
+)
+def add_track(
+    timeline_id: UUID,
+    request: CreateTrackRequest,
+) -> TimelineSchema:
+    return timeline_service.add_track(timeline_id, request)
+
+@router.delete(
+    "/{timeline_id}/tracks/{track_id}",
+    response_model=TimelineSchema,
+)
+def delete_track(
+    timeline_id: UUID,
+    track_id: UUID,
+) -> TimelineSchema:
+    return timeline_service.delete_track(timeline_id, track_id)
+
+@router.patch(
+    "/{timeline_id}/tracks/{track_id}/reorder",
+    response_model=TimelineSchema,
+)
+def reorder_track(
+    timeline_id: UUID,
+    track_id: UUID,
+    request: ReorderTrackRequest,
+) -> TimelineSchema:
+    return timeline_service.reorder_track(
+        timeline_id,
+        track_id,
+        request,
     )

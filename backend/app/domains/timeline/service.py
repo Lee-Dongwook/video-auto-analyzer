@@ -8,7 +8,9 @@ from fastapi import HTTPException
 from app.domains.timeline.schemas import (
     ClipSchema,
     ClipType,
+    CreateTrackRequest,
     ReorderClipRequest,
+    ReorderTrackRequest,
     SceneSegmentSchema,
     SplitClipRequest,
     TimelineSchema,
@@ -82,12 +84,106 @@ class TimelineService:
     def add_track(
         self,
         timeline_id: UUID,
-        track: TrackSchema,
+        request: CreateTrackRequest,
     ) -> TimelineSchema:
-        timeline = self.get_timeline(timeline_id)
-        timeline.tracks.append(track)
+        timeline = self._timelines.get(timeline_id)
 
-        return timeline
+        if timeline is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Timeline not found.",
+            )
+        
+        new_track = TrackSchema(
+            name=request.name,
+            type=request.type,
+        )
+
+        updated_timeline = timeline.model_copy(
+            update={"tracks": [*timeline.tracks, new_track]}
+        )
+
+        self._timelines[timeline_id] = updated_timeline
+        return updated_timeline
+    
+    def delete_track(
+        self,
+        timeline_id: UUID,
+        track_id: UUID,
+    ) -> TimelineSchema:
+        timeline = self._timelines.get(timeline_id)
+
+        if timeline is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Timeline not found.",
+            )
+        
+        tracks = [
+            track
+            for track in timeline.tracks
+            if track.id != track_id
+        ]
+
+        if len(tracks) == len(timeline.tracks):
+            raise HTTPException(
+                status_code=404,
+                detail="Track not found.",
+            )
+        
+        updated_timeline = timeline.model_copy(
+            update={"tracks": tracks}
+        )
+
+        self._timelines[timeline_id] = updated_timeline
+        return updated_timeline
+    
+    def reorder_track(
+        self,
+        timeline_id: UUID,
+        track_id: UUID,
+        request: ReorderTrackRequest,
+    ) -> TimelineSchema:
+        timeline = self._timelines.get(timeline_id)
+
+        if timeline is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Timeline not found.",
+            )
+        
+        tracks = list(timeline.tracks)
+
+        current_index = next(
+            (
+                index
+                for index, track in enumerate(tracks)
+                if track.id == track_id
+            ),
+            None,
+        )
+
+        if current_index is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Track not found.",
+            )
+        
+        if request.target_index >= len(tracks):
+            raise HTTPException(
+                status_code=422,
+                detail="Target index is out of range.",
+            )
+        
+        track = tracks.pop(current_index)
+        tracks.insert(request.target_index, track)
+
+        updated_timeline = timeline.model_copy(
+            update={"tracks": tracks}
+        )
+
+        self._timelines[timeline_id] = updated_timeline
+        return updated_timeline
 
     def add_clip(
         self,

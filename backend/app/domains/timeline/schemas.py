@@ -136,6 +136,13 @@ class SplitClipRequest(BaseModel):
 class ReorderClipRequest(BaseModel):
     target_index: int = Field(ge=0)
 
+class CreateTrackRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    type: TrackType
+
+class ReorderTrackRequest(BaseModel):
+    target_index: int = Field(ge=0)
+
 class TrimClipRequest(BaseModel):
     source_start: float = Field(ge=0)
     source_end: float = Field(gt=0)
