@@ -1,5 +1,5 @@
 from typing import Literal
-
+from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 EditingFormat = Literal[
@@ -202,3 +202,7 @@ class EditingPlan(BaseModel):
             )
             
         return self
+
+class CreateProductionRequest(BaseModel):
+    editing_format: EditingFormat
+    project_id: UUID

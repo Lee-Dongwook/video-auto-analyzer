@@ -7,6 +7,11 @@ from app.domains.video.schemas import (
     VideoVisualAnalysisResponse,
 )
 from app.domains.video.service import VideoService
+from app.domains.video.editing.schemas import CreateProductionRequest
+from app.domains.video.pipeline.schemas import VideoProductionResponse
+from app.domains.video.pipeline.service import VideoProductionPipeline
+from app.domains.timeline.dependencies import get_timeline_service
+
 from fastapi import APIRouter, File, UploadFile
 
 router = APIRouter(prefix="/videos", tags=["Video"])
@@ -79,3 +84,26 @@ def analyze_video_intelligence(
 ) -> VideoIntelligenceResponse:
     result = video_service.analyze_video_intelligence(video_id)
     return VideoIntelligenceResponse(**result)
+
+@router.post(
+    "/{video_id}/produce",
+    response_model=VideoProductionResponse,
+)
+def create_video_production(
+    video_id: str,
+    request: CreateProductionRequest,
+) -> VideoProductionResponse:
+    video_context, intelligence = (
+        video_service.get_video_production_inputs(video_id)
+    )
+
+    pipeline = VideoProductionPipeline(
+        timeline_service=get_timeline_service(),
+    )
+
+    return pipeline.create_production(
+        video_context=video_context,
+        intelligence=intelligence,
+        editing_format=request.editing_format,
+        project_id=request.project_id,
+    )

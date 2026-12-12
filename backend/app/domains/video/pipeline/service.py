@@ -9,6 +9,7 @@ from app.domains.video.converters.editing_plan_to_timeline import (
 )
 from app.domains.timeline.schemas import TimelineSchema
 from app.domains.timeline.service import TimelineService
+from app.domains.video.pipeline.schemas import VideoProductionResponse
 
 class VideoProductionPipeline:
     def __init__(
@@ -19,7 +20,7 @@ class VideoProductionPipeline:
         self.editing_planner = editing_planner or EditingPlanner()
         self.timeline_service = timeline_service or TimelineService()
     
-    def create_timeline(
+    def create_production(
         self,
         video_context: UnifiedVideoContext,
         intelligence: VideoIntelligenceResponse,
@@ -37,4 +38,9 @@ class VideoProductionPipeline:
             project_id=project_id,
         )
 
-        return self.timeline_service.create_timeline(timeline)
+        saved_timeline = self.timeline_service.create_timeline(timeline)
+
+        return VideoProductionResponse(
+            editing_plan=editing_plan,
+            timeline=saved_timeline,
+        )

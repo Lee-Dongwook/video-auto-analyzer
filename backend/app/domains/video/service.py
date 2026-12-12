@@ -23,6 +23,9 @@ from app.domains.video.intelligence_analyzer import (
 from app.domains.video.scene_detector import KEYFRAME_DIR, SceneDetector
 from app.domains.video.visual_analyzer import VisualAnalyzer
 from app.domains.video.analysis.progress import AnalysisProgressReporter
+from app.domains.video.context.schemas import UnifiedVideoContext
+
+from backend.app.domains.video.schemas import VideoIntelligenceResponse
 from fastapi import HTTPException, UploadFile
 
 logger = logging.getLogger(__name__)
@@ -781,3 +784,38 @@ class VideoService:
             metadata=metadata,
             output_refs=output_refs,
         )      
+
+    def get_video_production_inputs(
+        self,
+        video_id: str,
+    ) -> tuple[UnifiedVideoContext, VideoIntelligenceResponse]:
+        self._get_video_path(video_id)
+
+        analysis_dir = ANALYSIS_DIR / video_id
+        intelligence_path = analysis_dir / "intelligence.json"
+
+        if not intelligence_path.is_file():
+            raise HTTPException(
+                status_code=404,
+                detail="Video intelligence results not found. Run video analysis first.",
+            )
+
+        try:
+            with intelligence_path.open("r", encoding="utf-8") as file:
+                intelligence_data = json.load(file)
+            
+            intelligence = VideoIntelligenceResponse.model_validate(
+                intelligence_data
+            )
+
+            context = UnifiedContextBuilder(
+                analysis_dir=ANALYSIS_DIR,
+            ).build(video_id)
+        
+        except (json.JSONDecodeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="Failed to load video production inputs"
+            ) from exc
+        
+        return context, intelligence
