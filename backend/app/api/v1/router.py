@@ -7,7 +7,8 @@ from app.domains.video.router import router as video_router
 from app.domains.video.analysis.router import router as analysis_router
 from app.api.routes.queue import router as queue_router
 from app.domains.jobs.router import router as jobs_router
-from app.domains.video.rendering.router import router as rendering_router
+from app.domains.video.rendering.router import router as video_rendering_router
+from app.domains.rendering.router import router as rendering_router
 
 from fastapi import APIRouter
 
@@ -22,4 +23,5 @@ api_router.include_router(chat_router)
 api_router.include_router(queue_router)
 api_router.include_router(jobs_router)
 api_router.include_router(analysis_router)
+api_router.include_router(video_rendering_router)
 api_router.include_router(rendering_router)
