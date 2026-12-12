@@ -8,6 +8,7 @@ from app.domains.timeline.schemas import (
     TimelineSchema,
     TrackSchema,
     TrimClipRequest,
+    SplitClipRequest,
 )
 from app.domains.timeline.service import TimelineService
 from app.domains.timeline.dependencies import get_timeline_service, timeline_service
@@ -208,6 +209,23 @@ def trim_clip(
     request: TrimClipRequest,
 ) -> TimelineSchema:
     return timeline_service.trim_clip(
+        timeline_id=timeline_id,
+        track_id=track_id,
+        clip_id=clip_id,
+        request=request,
+    )
+
+@router.post(
+    "/{timeline_id}/tracks/{track_id}/clips/{clip_id}/split",
+    response_model=TimelineSchema,
+)
+def split_clip(
+    timeline_id: UUID,
+    track_id: UUID,
+    clip_id: UUID,
+    request: SplitClipRequest,
+) -> TimelineSchema:
+    return timeline_service.split_clip(
         timeline_id=timeline_id,
         track_id=track_id,
         clip_id=clip_id,
