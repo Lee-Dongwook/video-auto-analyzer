@@ -6,7 +6,18 @@ class DependencyExecutionError(Exception):
 
 def validate_execution_plan(
     execution_plan: list[ExecutionStep],
+    available_agents: set[AgentName] | None = None,
 ) -> None:
+
+    if available_agents is not None:
+        for step in execution_plan:
+            agent = step["agent"]
+
+            if agent not in available_agents:
+                raise DependencyExecutionError(
+                    f"Agent '{agent}' is not registered."
+                )
+
     agents = [step["agent"] for step in execution_plan]
 
     if len(agents) != len(set(agents)):

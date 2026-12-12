@@ -5,20 +5,29 @@ from app.core.decision import (
     OllamaDecisionProvider,
 )
 from app.core.graph.dependencies import (
+    DependencyExecutionError,
     validate_execution_plan,
 )
 from app.core.graph.router import route_to_next_agent
-from app.core.state import GraphState
+from app.core.state import AgentName, GraphState
 
 
 class Supervisor:
     def __init__(
         self,
         decision_provider: DecisionProvider | None = None,
+        available_agents: set[AgentName] | None = None,
     ) -> None:
         self.decision_provider = (
             decision_provider or OllamaDecisionProvider()
         )
+        self.available_agents = available_agents
+    
+    def set_available_agents(
+        self,
+        agents: set[AgentName],
+    ) -> None:
+        self.available_agents = agents
     
     async def analyze_request_node(
         self,
@@ -42,7 +51,26 @@ class Supervisor:
             }
             for step in decision.execution_plan
         ]
-        validate_execution_plan(execution_plan)
+        
+        try:
+            validate_execution_plan(
+                execution_plan,
+                available_agents=self.available_agents,
+            )
+        except DependencyExecutionError as exc:
+            return {
+                "execution_plan": execution_plan,
+                "task_status": "failed",
+                "next_agent": None,
+                "errors": [
+                    *state.get("errors", []),
+                    {
+                        "agent": "supervisor",
+                        "error": str(exc),
+                        "error_type": type(exc).__name__,
+                    },
+                ],
+            }
 
         if decision.clarification_needed:
             return {

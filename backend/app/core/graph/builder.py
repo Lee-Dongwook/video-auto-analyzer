@@ -39,10 +39,17 @@ def build_graph(
     checkpointer: Any | None = None,
     chat_provider: ChatProvider | None = None,
 ):
-    supervisor = supervisor or Supervisor()
-
     if agent_registry is None:
         agent_registry = create_agent_registry()
+    
+    available_agents = set(agent_registry.keys())
+
+    if supervisor is None:
+        supervisor = Supervisor(
+            available_agents=available_agents,
+        )
+    else:
+        supervisor.set_available_agents(available_agents)
 
     graph = StateGraph(GraphState)
 
