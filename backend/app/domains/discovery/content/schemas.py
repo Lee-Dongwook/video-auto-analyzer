@@ -1,7 +1,8 @@
 
 from enum import Enum
+from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ContentPlatform(str, Enum):
@@ -25,3 +26,18 @@ class ResolvedContent(BaseModel):
     content_type: ContentType
     content_id: str | None = None
     original_url: str
+
+class ContentMetadata(BaseModel):
+    platform: ContentPlatform
+    content_id: str
+    title: str
+    description: str = ""
+
+    channel_name: str | None = None
+    thumbnail_url: str | None = None
+
+    duration_seconds: int | None = None
+    published_at: datetime | None = None
+
+    view_count: int | None = None
+    source_url: str
