@@ -9,6 +9,7 @@ from app.core.schemas import SupervisorDecision
 from app.core.decision.validator import (
     validate_execution_plan,
 )
+from app.core.decision.normalizer import normalize_execution_plan
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
@@ -215,8 +216,13 @@ async def evaluate_model(model_name: str):
             validation_error = None
 
             try:
+                normalized_decision = normalize_execution_plan(
+                    decision=decision,
+                    source_video_ids=case["source_video_ids"],
+                    analysis_results=case["analysis_results"],
+                )
                 validated_decision = validate_execution_plan(
-                    decision
+                    normalized_decision
                 )
             except ValueError as error:
                 validation_error = str(error)
@@ -225,12 +231,12 @@ async def evaluate_model(model_name: str):
             if validated_decision is not None:
                 actual_agents = [
                     step.agent
-                    for step in decision.execution_plan
+                    for step in validated_decision.execution_plan
                 ]
 
                 passed = (
-                    decision.intent == case["expected_intent"]
-                    and decision.clarification_needed
+                    validated_decision.intent == case["expected_intent"]
+                    and validated_decision.clarification_needed
                     == case["expected_clarification"]
                     and actual_agents == case["expected_agents"]
                 )

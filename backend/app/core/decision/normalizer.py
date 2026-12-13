@@ -1,4 +1,4 @@
-from app.core.schemas import SupervisorDecision
+from app.core.schemas import SupervisorDecision, ExecutionStepSchema
 
 def normalize_execution_plan(
     decision: SupervisorDecision,
@@ -7,6 +7,24 @@ def normalize_execution_plan(
 ) -> SupervisorDecision:
     normalized = decision.model_copy(deep=True)
     analysis_results = analysis_results or {}
+    
+    if normalized.intent == "unknown":
+        normalized.execution_plan = []
+
+    if normalized.clarification_needed:
+        normalized.execution_plan = []
+
+        if normalized.intent == "create_edit" and not source_video_ids:
+            normalized.clarification_question = (
+                "편집할 원본 영상을 업로드하거나 선택해 주세요."
+            )
+        else:
+            normalized.clarification_question = (
+                "요청을 처리하기 위해 추가 정보가 필요합니다. "
+                "원하시는 작업을 조금 더 구체적으로 알려주세요."
+            )
+
+        return normalized
 
     if not source_video_ids:
         return normalized
@@ -17,24 +35,35 @@ def normalize_execution_plan(
         for video_id in source_video_ids
     )
 
-    if not has_all_analysis:
-        return normalized
-    
     has_video_analysis = any(
         step.agent == "video_analysis"
         for step in normalized.execution_plan
     )
 
-    if has_video_analysis:
-        return normalized
+    needs_video_analysis = normalized.intent in (
+        "created_edit",
+        "generate_content",
+    )
+
+    if needs_video_analysis and not has_all_analysis and not has_video_analysis:
+        normalized.execution_plan.insert(
+            0,
+            ExecutionStepSchema(
+                agent="video_analysis",
+                action="analyze_videos",
+                depends_on=[],
+            ),
+        )
+        has_video_analysis = True
     
-    for step in normalized.execution_plan:
-        if step.agent in ("video_editing", "content"):
-            step.depends_on = [
-                dependency
-                for dependency in step.depends_on
-                if dependency != "video_analysis"
-            ]
+    if has_all_analysis and not has_video_analysis:
+        for step in normalized.execution_plan:
+            if step.agent in ("video_editing", "content"):
+                step.depends_on = [
+                    dependency
+                    for dependency in step.depends_on
+                    if dependency != "video_analysis"
+                ]
 
     return normalized
 

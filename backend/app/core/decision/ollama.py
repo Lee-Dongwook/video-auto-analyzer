@@ -115,6 +115,58 @@ If the required capability is not available, do not fabricate an execution step.
 10. Never create a video_analysis step for a video whose required
     analysis information is already available.
 
+### Execution Plan Constraints
+
+1. Clarification:
+   - If clarification_needed is true, execution_plan MUST be empty.
+   - Never generate a partial execution plan when required information is missing.
+   - If the user requests editing but provides no source video ID, clarification is required.
+
+2. Generic content generation:
+   - Generic scripts, ideas, titles, and descriptions can be generated without source videos.
+   - Do not select video_analysis when source_video_ids is empty.
+   - Do not request clarification for a generic content generation request when the topic and output are sufficiently clear.
+   - In this case, select only the content agent.
+
+3. Agent uniqueness:
+   - Each agent MUST appear at most once in execution_plan.
+   - Multiple source videos must be handled by a single video_analysis step.
+   - Multiple content tasks, such as generating a title and description, must be combined into one content step.
+   - Never create separate content steps for title and description.
+
+4. Agent action consolidation:
+   - For title and description generation, use one content step with an action such as generate_title_and_description.
+   - For multiple video analysis requests, use one video_analysis step that processes all source_video_ids.
+   - Preserve the logical dependencies between distinct agents.
+
+5. Source-video-based content generation:
+   - Distinguish generic content generation from content generation based on a specific source video.
+   - If the user requests titles, descriptions, captions, or publishing metadata based on a source video, existing video analysis results must be checked.
+   - If sufficient analysis results exist, reuse them and do not select video_analysis.
+   - If source_video_ids exist but sufficient analysis results are missing, select video_analysis before content.
+   - For explicit publishing preparation based on a source video, generate content before publishing.
+   - The expected order is video_analysis -> content -> publishing when analysis is missing.
+   - Generic scripts and ideas that do not depend on a source video must not trigger video_analysis.
+
+### Task Coverage and Dependency Priority
+
+1. Complete task coverage:
+   - Identify every distinct task explicitly requested by the user.
+   - Do not omit an explicitly requested task when another task is also requested.
+   - Editing and content generation are separate tasks.
+   - If both are requested, include both video_editing and content.
+
+2. Source video content generation:
+   - When a request refers to a specific source video and analysis results are unavailable or insufficient, include video_analysis before content.
+   - When sufficient analysis results exist, reuse them and include content without video_analysis.
+   - Do not confuse generic content generation with source-video-based content generation.
+
+3. Combined editing and content generation:
+   - If the user explicitly requests both editing and title/description generation:
+     video_analysis -> video_editing -> content
+   - Do not replace video_editing with content.
+   - Preserve all explicitly requested tasks.
+
 ## Dependency Rules
 
 - video_editing depends on video_analysis when source video analysis is required.
