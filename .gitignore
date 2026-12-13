@@ -56,3 +56,7 @@ dist/
 
 # Package manager
 .pnpm-store/
+
+# Playwright
+playwright-report/*
+test-results/*
