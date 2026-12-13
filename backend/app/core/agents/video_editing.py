@@ -1,32 +1,42 @@
-from pathlib import Path
 from uuid import UUID
 
 from app.core.agents.base import BaseAgent
 from app.core.state import GraphState
 from app.core.tools import ToolContext
+from app.domains.timeline.dependencies import get_timeline_service
 from app.domains.timeline.service import TimelineService
+from app.domains.video.editing.schemas import EditingFormat
+from app.domains.video.pipeline.service import VideoProductionPipeline
+from app.domains.video.service import VideoService
 
-STORAGE_DIR = (
-    Path(__file__).resolve().parents[3]
-    / "storage"
-)
 
 class VideoEditingAgent(BaseAgent):
     def __init__(
         self,
+        video_service: VideoService | None = None,
         timeline_service: TimelineService | None = None,
+        production_pipeline: VideoProductionPipeline | None = None,
         tool_context: ToolContext | None = None,
     ) -> None:
         super().__init__(
             name="video_editing",
             tool_context=tool_context,
         )
-        self.timeline_service = timeline_service or TimelineService()
+        self.video_service = video_service or VideoService()
+        self.timeline_service = (
+            timeline_service or get_timeline_service()
+        )
+        self.production_pipeline = (
+            production_pipeline
+            or VideoProductionPipeline(
+                timeline_service=self.timeline_service,
+            )
+        )
     
     async def execute(self, state: GraphState) -> list[str]:
         project_id = state.get("project_id")
         source_video_ids = state.get("source_video_ids", [])
-        input_refs = state.get("input_refs", [])
+        requirements = state.get("requirements", {})
 
         if not project_id:
             raise ValueError(
@@ -37,38 +47,35 @@ class VideoEditingAgent(BaseAgent):
             raise ValueError(
                 "Video Editing Agent requires at least one source video."
             )
-        
-        scene_refs = {
-            ref.split(":")[1]
-            for ref in input_refs
-            if ref.startswith("analysis:")
-            and ref.endswith(":scenes")
-        }
 
-        output_refs: list[str] = []
-
-        for video_id in source_video_ids:
-            if video_id not in scene_refs:
-                raise ValueError(
-                    f"Scene analysis reference not found: {video_id}"
-                )
-            
-            scene_file = (
-                STORAGE_DIR
-                / "keyframes"
-                / video_id
-                / "scene.json"
+        if len(source_video_ids) != 1:
+            raise ValueError(
+                "Video production currently supports one source video per execution."
             )
+        video_id = source_video_ids[0]
 
-            timeline = self.timeline_service.create_timeline_from_scene_file(
-                project_id=UUID(project_id),
-                source_video_id=UUID(video_id),
-                scene_file=scene_file,
+        video_context, intelligence = (
+            self.video_service.get_video_production_inputs(
+                video_id
             )
+        )
 
-            output_refs.append(
-                f"timeline:{timeline.id}"
-            )
+        editing_format = EditingFormat(
+            requirements.get("editing_format", "shorts")
+        )
 
-        return output_refs
+        production = self.production_pipeline.create_production(
+            video_context=video_context,
+            intelligence=intelligence,
+            editing_format=editing_format,
+            project_id=UUID(project_id),
+        )
 
+        state["editing_plan"] = (
+            production.editing_plan.model_dump(mode="json")
+        )
+        state["timeline_id"] = str(production.timeline.id)
+
+        return [
+            f"timeline:{production.timeline.id}",
+        ]

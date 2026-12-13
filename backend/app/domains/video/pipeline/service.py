@@ -27,7 +27,7 @@ class VideoProductionPipeline:
         intelligence: VideoIntelligenceResponse,
         editing_format: EditingFormat,
         project_id: UUID,
-    ) -> TimelineSchema:
+    ) -> VideoProductionResponse:
         editing_plan = self.editing_planner.plan(
             video_context=video_context,
             intelligence=intelligence,

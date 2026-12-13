@@ -136,15 +136,23 @@ def create_agent_node(agent: BaseAgent):
 
         agent_results.append(result.model_dump())
 
-        return {
+        result_update = {
             "current_agent": agent.name,
             "input_refs": input_refs,
             "execution_plan": execution_plan,
             "agent_results": agent_results,
             "task_status": (
                 "failed" if status == "failed" else "running"
-            ),
+            )
         }
+        if status == "completed":
+            if "editing_plan" in agent_state:
+                result_update["editing_plan"] = agent_state["editing_plan"]
+
+            if "timeline_id" in agent_state:
+                result_update["timeline_id"] = agent_state["timeline_id"]
+
+        return result_update
 
     return agent_node
 
