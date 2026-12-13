@@ -16,8 +16,9 @@ class FileValidator:
     }
     
     SIGNATURES = {
-        "mp4": (0, b"ftyp"),
-        "mov": (0, b"ftyp"),
+        # ISO BMFF: 4-byte box size, then "ftyp" at offset 4
+        "mp4": (4, b"ftyp"),
+        "mov": (4, b"ftyp"),
         "webm": (0, b"\x1a\x45\xdf\xa3"),
     }
 
