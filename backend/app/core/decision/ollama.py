@@ -242,5 +242,13 @@ class OllamaDecisionProvider(DecisionProvider):
             if raw_result["parsing_error"]:
                 print("[Supervisor] Parsing error:")
                 print(raw_result["parsing_error"])
+                raise RuntimeError(
+                    "Failed to parse SupervisorDecision"
+                )
+            
+            if result is None:
+                raise RuntimeError(
+                    "Supervisor returned an empty parsed result"
+                )
 
             return result
