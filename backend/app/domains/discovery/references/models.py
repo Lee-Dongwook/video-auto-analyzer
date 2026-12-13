@@ -4,7 +4,6 @@ from uuid import uuid4
 
 from sqlalchemy import (
     DateTime,
-    ForeignKey,
     Index,
     Integer,
     String,
@@ -37,7 +36,6 @@ class ReferenceVideoModel(Base):
 
     project_id: Mapped[str] = mapped_column(
         String(36),
-        ForeignKey("projects.id", ondelete="CASCADE"),
         nullable=False,
     )
 
