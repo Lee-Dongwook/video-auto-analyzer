@@ -30,11 +30,6 @@ def render_video(
 
     rendering_service = RenderingService()
 
-    result = rendering_service.render(
-        timeline=timeline,
-        request=request,
-    )
-
     job_service.update_stage(
         job_id,
         current_stage="preparing",
@@ -42,7 +37,10 @@ def render_video(
         progress=10,
     )
 
-    result = rendering_service.render(request)
+    result = rendering_service.render(
+        timeline=timeline,
+        request=request,
+    )
 
     job_service.update_stage(
         job_id,
