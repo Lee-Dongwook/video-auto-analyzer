@@ -1,4 +1,6 @@
+import time
 from typing import Any
+
 
 from app.core.config import settings
 from app.core.decision.base import DecisionProvider
@@ -164,7 +166,12 @@ class OllamaDecisionProvider(DecisionProvider):
             model=model,
             temperature=temperature,
             base_url=settings.ollama_base_url,
-        ).with_structured_output(SupervisorDecision)
+            num_predict=256,
+        ).with_structured_output(
+            SupervisorDecision,
+            method="json_schema",
+            include_raw=True,
+        )
         
         self.prompt = ChatPromptTemplate.from_messages(
             [
@@ -197,11 +204,43 @@ class OllamaDecisionProvider(DecisionProvider):
         project_id: str | None = None,
         analysis_results: dict[str, Any] | None = None,
         ) -> SupervisorDecision:
-            return await self.chain.ainvoke(
-            {
+            
+            inputs = {
                 "user_request": user_request,
                 "source_video_ids": source_video_ids,
                 "project_id": project_id or "Not provided",
                 "analysis_results": analysis_results or {},
             }
-        )
+
+            # Prompt 생성 시간
+            prompt_start = time.perf_counter()
+            messages = self.prompt.format_messages(**inputs)
+            prompt_elapsed = time.perf_counter() - prompt_start
+
+            prompt_text = "\n".join(
+                str(message.content) for message in messages
+            )
+
+            print(f"[Supervisor] Prompt formatting: {prompt_elapsed:.3f}s")
+            print(f"[Supervisor] Prompt characters: {len(prompt_text)}")
+            print(f"[Supervisor] Prompt messages: {len(messages)}")
+
+            llm_start = time.perf_counter()
+            result = await self.chain.ainvoke(inputs)
+            llm_elapsed = time.perf_counter() - llm_start
+
+            print(f"[Supervisor] LLM execution: {llm_elapsed:.3f}s")
+
+            raw_result = await self.chain.ainvoke(inputs)
+
+            raw_message = raw_result["raw"]
+            result = raw_result["parsed"]
+
+            print("[Supervisor] Ollama metadata:")
+            print(raw_message.response_metadata)
+
+            if raw_result["parsing_error"]:
+                print("[Supervisor] Parsing error:")
+                print(raw_result["parsing_error"])
+
+            return result
