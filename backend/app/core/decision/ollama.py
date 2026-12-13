@@ -7,6 +7,7 @@ from app.core.decision.base import DecisionProvider
 from app.core.schemas import SupervisorDecision
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
+from app.core.decision.validator import validate_execution_plan
 
 SYSTEM_PROMPT = """
 You are the Supervisor of an AI-powered video editing platform.
@@ -95,10 +96,23 @@ If the required capability is not available, do not fabricate an execution step.
 4. Declare dependencies explicitly.
 5. Never create circular dependencies.
 6. Do not assume that a task has already been completed.
-7. Use existing analysis_results when provided.
-8. Do not repeat video analysis if sufficient analysis results already exist.
-9. Do not create a publishing step unless the user requests publishing.
-10. Prefer the smallest execution plan that fully addresses the request.
+7. Existing analysis results must be treated as completed work.
+
+8. Before selecting video_analysis, inspect analysis_results:
+   - If analysis_results contains an entry for the requested source video,
+     do not select video_analysis again.
+   - If the entry contains a summary, use it as existing video context.
+   - If the entry contains scenes, use them as existing scene information.
+   - Existing analysis results can be used by downstream agents.
+
+9. For editing requests:
+   - If sufficient analysis results already exist, select video_editing only.
+   - If no sufficient analysis results exist, select video_analysis first,
+     followed by video_editing.
+   - Do not repeat completed analysis merely because the user requests editing.
+
+10. Never create a video_analysis step for a video whose required
+    analysis information is already available.
 
 ## Dependency Rules
 
@@ -205,6 +219,8 @@ class OllamaDecisionProvider(DecisionProvider):
         analysis_results: dict[str, Any] | None = None,
         ) -> SupervisorDecision:
             
+            total_start = time.perf_counter()
+
             inputs = {
                 "user_request": user_request,
                 "source_video_ids": source_video_ids,
@@ -226,29 +242,49 @@ class OllamaDecisionProvider(DecisionProvider):
             print(f"[Supervisor] Prompt messages: {len(messages)}")
 
             llm_start = time.perf_counter()
-            result = await self.chain.ainvoke(inputs)
+            raw_result = await self.chain.ainvoke(inputs)
             llm_elapsed = time.perf_counter() - llm_start
 
             print(f"[Supervisor] LLM execution: {llm_elapsed:.3f}s")
 
-            raw_result = await self.chain.ainvoke(inputs)
+            extraction_start = time.perf_counter()
 
             raw_message = raw_result["raw"]
             result = raw_result["parsed"]
+            parsing_error = raw_result["parsing_error"]
 
+            extraction_elapsed = time.perf_counter() - extraction_start
+
+            print(f"[Supervisor] Result extraction: {extraction_elapsed:.6f}s")
             print("[Supervisor] Ollama metadata:")
             print(raw_message.response_metadata)
 
-            if raw_result["parsing_error"]:
+            if parsing_error:
                 print("[Supervisor] Parsing error:")
-                print(raw_result["parsing_error"])
-                raise RuntimeError(
-                    "Failed to parse SupervisorDecision"
-                )
+                print(parsing_error)
+                raise RuntimeError("Failed to parse SupervisorDecision")
             
             if result is None:
                 raise RuntimeError(
                     "Supervisor returned an empty parsed result"
                 )
 
-            return result
+            validation_start = time.perf_counter()
+
+            try:
+                validated_result = validate_execution_plan(result)
+            except ValueError as error:
+                print(f"[Supervisor] Invalid execution plan: {error}")
+                raise
+            
+            validation_elapsed = time.perf_counter() - validation_start
+
+            print(
+                f"[Supervisor] Execution plan validation: "
+                f"{validation_elapsed:.6f}s"
+            )
+
+            total_elapsed = time.perf_counter() - total_start
+            print(f"[Supervisor] Total analyze time: {total_elapsed:.3f}s")
+
+            return validated_result

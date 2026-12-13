@@ -6,6 +6,9 @@ import time
 from app.core.config import settings
 from app.core.decision.ollama import SYSTEM_PROMPT
 from app.core.schemas import SupervisorDecision
+from app.core.decision.validator import (
+    validate_execution_plan,
+)
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
@@ -84,6 +87,64 @@ TEST_CASES = [
         "expected_clarification": False,
         "expected_agents": ["video_editing"],
     },
+    {
+    "name": "TC-07-edit-without-source",
+    "user_request": "이 영상을 편집해 줘.",
+    "source_video_ids": [],
+    "analysis_results": {},
+    "expected_intent": "create_edit",
+    "expected_clarification": True,
+    "expected_agents": [],
+    },
+    {
+    "name": "TC-08-generic-content-generation",
+    "user_request": "유튜브 쇼츠용 동기부여 영상 대본을 작성해 줘.",
+    "source_video_ids": [],
+    "analysis_results": {},
+    "expected_intent": "generate_content",
+    "expected_clarification": False,
+    "expected_agents": ["content"],
+    },
+    {
+    "name": "TC-09-multiple-video-analysis",
+    "user_request": "두 영상의 내용을 각각 분석해 줘.",
+    "source_video_ids": ["video-001", "video-002"],
+    "analysis_results": {},
+    "expected_intent": "analyze_video",
+    "expected_clarification": False,
+    "expected_agents": ["video_analysis"],
+    },
+    {
+    "name": "TC-10-edit-and-generate-content",
+    "user_request": "영상을 편집하고 유튜브 제목과 설명도 만들어 줘.",
+    "source_video_ids": ["video-001"],
+    "analysis_results": {},
+    "expected_intent": "create_edit",
+    "expected_clarification": False,
+    "expected_agents": ["video_analysis", "video_editing", "content"],
+    },
+    {
+    "name": "TC-11-explicit-publishing",
+    "user_request": "이 영상의 유튜브 게시를 준비해 줘.",
+    "source_video_ids": ["video-001"],
+    "analysis_results": {},
+    "expected_intent": "publish",
+    "expected_clarification": False,
+    "expected_agents": [
+        "video_analysis",
+        "content",
+        "publishing",
+    ],
+    },
+    {
+    "name": "TC-12-no-publishing-request",
+    "user_request": "이 영상의 제목과 설명을 만들어 줘.",
+    "source_video_ids": ["video-001"],
+    "analysis_results": {},
+    "expected_intent": "generate_content",
+    "expected_clarification": False,
+    "expected_agents": ["video_analysis", "content"],
+    },
 ]
 
 
@@ -139,17 +200,43 @@ async def evaluate_model(model_name: str):
             decision = await chain.ainvoke(inputs)
             elapsed = time.perf_counter() - start
 
-            actual_agents = [
+            raw_agents = [
                 step.agent
                 for step in decision.execution_plan
             ]
 
-            passed = (
-                decision.intent == case["expected_intent"]
-                and decision.clarification_needed
-                == case["expected_clarification"]
-                and actual_agents == case["expected_agents"]
+            print(
+                f"[{case['name']}] Raw execution plan:"
             )
+
+            for step in decision.execution_plan:
+                print(step.model_dump())
+
+            validation_error = None
+
+            try:
+                validated_decision = validate_execution_plan(
+                    decision
+                )
+            except ValueError as error:
+                validation_error = str(error)
+                validated_decision = None
+
+            if validated_decision is not None:
+                actual_agents = [
+                    step.agent
+                    for step in decision.execution_plan
+                ]
+
+                passed = (
+                    decision.intent == case["expected_intent"]
+                    and decision.clarification_needed
+                    == case["expected_clarification"]
+                    and actual_agents == case["expected_agents"]
+                )
+            else:
+                actual_agents = raw_agents
+                passed = False
 
             result = {
                 "case": case["name"],
@@ -157,7 +244,13 @@ async def evaluate_model(model_name: str):
                 "elapsed": round(elapsed, 2),
                 "intent": decision.intent,
                 "clarification": decision.clarification_needed,
-                "agents": actual_agents,
+                "raw_agents": raw_agents,
+                "validated_agents": (
+                    actual_agents
+                    if validated_decision is not None
+                    else None
+                ),
+                "validation_error": validation_error,
             }
 
         except Exception as error:
@@ -182,7 +275,7 @@ async def evaluate_model(model_name: str):
 
 
 async def main():
-    for model_name in ["qwen2.5:7b", "qwen2.5:3b"]:
+    for model_name in ["qwen2.5:7b"]:
         print(f"\n{'=' * 50}")
         print(f"Evaluating {model_name}")
         print(f"{'=' * 50}")
