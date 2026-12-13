@@ -8,6 +8,7 @@ from app.core.schemas import SupervisorDecision
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
 from app.core.decision.validator import validate_execution_plan
+from app.core.decision.normalizer import normalize_execution_plan
 
 SYSTEM_PROMPT = """
 You are the Supervisor of an AI-powered video editing platform.
@@ -272,7 +273,13 @@ class OllamaDecisionProvider(DecisionProvider):
             validation_start = time.perf_counter()
 
             try:
-                validated_result = validate_execution_plan(result)
+                normalized_result = normalize_execution_plan(
+                    decision=result,
+                    source_video_ids=source_video_ids,
+                    analysis_results=analysis_results,
+                )
+
+                validated_result = validate_execution_plan(normalized_result)
             except ValueError as error:
                 print(f"[Supervisor] Invalid execution plan: {error}")
                 raise
