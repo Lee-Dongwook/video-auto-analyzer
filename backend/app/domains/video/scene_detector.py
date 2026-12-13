@@ -25,7 +25,8 @@ class SceneDetector:
         )
 
         scene_manager.detect_scenes(video=video, frame_skip=1,)
-        scene_list = scene_manager.get_scene_list()
+        # No cuts → whole video as one scene (default returns [])
+        scene_list = scene_manager.get_scene_list(start_in_scene=True)
 
         output_dir = KEYFRAME_DIR / video_id
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -48,7 +49,8 @@ class SceneDetector:
             start_seconds = start.get_seconds()
             end_seconds = end.get_seconds()
 
-            filenames = image_paths.get(index, [])
+            # save_images keys are 0-based in scenedetect 0.7
+            filenames = image_paths.get(index - 1, [])
 
             if not filenames:
                 continue

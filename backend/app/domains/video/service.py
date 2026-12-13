@@ -335,6 +335,7 @@ class VideoService:
             {
                 "threshold": detector.threshold,
                 "min_scene_len": 15,
+                "start_in_scene": True,
                 "num_images": 1,
                 "keyframe_width": 768,
                 "keyframe_height": 768,
@@ -417,6 +418,8 @@ class VideoService:
         cached_result = self.analysis_cache.get(cache_key)
 
         if cached_result is not None:
+            # cache is keyed by content: same bytes may belong to another video_id
+            cached_result = {**cached_result, "video_id": video_id}
             save_analysis_result(
                 video_id,
                 "visual_analysis.json",
@@ -504,12 +507,23 @@ class VideoService:
         cached_result = self.analysis_cache.get(cache_key)
 
         if cached_result is not None:
+            cached_result = {**cached_result, "video_id": video_id}
             save_analysis_result(
                 video_id,
                 "transcription.json",
                 cached_result,
             )
             return cached_result
+
+        if not self.get_video_metadata(video_id)["has_audio"]:
+            # no audio track: empty transcript, not an error (matches analyze_video)
+            return {
+                "video_id": video_id,
+                "language": None,
+                "language_probability": None,
+                "transcript": "",
+                "segments": [],
+            }
 
         audio_path = AUDIO_DIR / f"{video_id}.wav"
 
@@ -530,6 +544,7 @@ class VideoService:
             audio_transcriber.transcribe,
             audio_path,
         )
+        result["video_id"] = video_id
 
         save_analysis_json(
             AUDIO_DIR / f"{video_id}.json",
@@ -548,7 +563,19 @@ class VideoService:
     
     def analyze_video_intelligence(self, video_id: str, metadata: dict | None = None,) -> dict:
         video_path = self._get_video_path(video_id)
-        
+
+        # builder requires these; standalone endpoints don't persist them (both cached)
+        save_analysis_result(
+            video_id,
+            "metadata.json",
+            metadata or self.get_video_metadata(video_id),
+        )
+        save_analysis_result(
+            video_id,
+            "scenes.json",
+            self.detect_video_scenes(video_id),
+        )
+
         context = UnifiedContextBuilder(
             analysis_dir=ANALYSIS_DIR,
         ).build(video_id)
@@ -655,7 +682,8 @@ class VideoService:
         )
 
         if metadata["has_audio"]:
-            self.analyze_video_audio(video_id)
+            # sync Celery task: no running loop here
+            asyncio.run(self.analyze_video_audio(video_id))
 
             output_refs.append(
                 f"analysis:{video_id}:audio"

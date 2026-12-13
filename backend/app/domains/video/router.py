@@ -67,10 +67,10 @@ def analyze_video_visuals(
     "/{video_id}/audio-analysis",
     response_model=AudioAnalysisResponse,
 )
-def analyze_video_audio(
+async def analyze_video_audio(
     video_id: str,
 ) -> AudioAnalysisResponse:
-    result = video_service.analyze_video_audio(video_id)
+    result = await video_service.analyze_video_audio(video_id)
 
     return AudioAnalysisResponse(**result)
 
