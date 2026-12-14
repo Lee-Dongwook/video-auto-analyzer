@@ -1,5 +1,3 @@
-const CONTROLLER_URL = "http://127.0.0.1:4174";
-
 export interface DeveloperService {
   id: string;
   label: string;
@@ -16,10 +14,9 @@ export interface DeveloperLog {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${CONTROLLER_URL}${path}`, {
+  const response = await fetch(`/__dev/api${path}`, {
     ...init,
     headers: {
-      "Content-Type": "application/json",
       ...init?.headers,
     },
   });
