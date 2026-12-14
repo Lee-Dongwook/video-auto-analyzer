@@ -168,15 +168,23 @@ export function localDevController(): Plugin {
 
   function isAllowedRequest(req: any) {
     const host = req.headers.host;
+
+    if (host !== "localhost:5173" && host !== "127.0.0.1:5173") {
+      return false;
+    }
+
     const origin = req.headers.origin;
 
-    if (!host || !origin) return false;
+    if (!origin) {
+      return req.headers["sec-fetch-site"] === "same-origin";
+    }
 
     try {
       const parsed = new URL(origin);
+
       return (
-        parsed.host === host &&
-        ["localhost", "127.0.0.1"].includes(parsed.hostname)
+        ["localhost", "127.0.0.1"].includes(parsed.hostname) &&
+        parsed.port === "5173"
       );
     } catch {
       return false;

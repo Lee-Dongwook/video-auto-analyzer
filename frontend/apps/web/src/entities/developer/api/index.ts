@@ -14,7 +14,7 @@ export interface DeveloperLog {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/__dev/api${path}`, {
+  const response = await fetch(`/__dev${path}`, {
     ...init,
     headers: {
       ...init?.headers,
