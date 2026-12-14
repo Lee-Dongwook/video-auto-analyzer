@@ -4,6 +4,7 @@ import {
   type DeveloperLog,
   type DeveloperService,
 } from "@/entities/developer/api";
+import { HealthStatus } from "@/shared/components/health-status";
 
 function DeveloperPage() {
   const [services, setServices] = useState<DeveloperService[]>([]);
@@ -182,6 +183,8 @@ function DeveloperPage() {
         )}
       </section>
 
+      <HealthStatus />
+
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
@@ -200,7 +203,7 @@ function DeveloperPage() {
           </button>
         </div>
 
-        <div className="max-h-[420px] space-y-2 overflow-y-auto bg-slate-950 p-5 font-mono text-xs">
+        <div className="max-h-105 space-y-2 overflow-y-auto bg-slate-950 p-5 font-mono text-xs">
           {logs.length === 0 ? (
             <p className="text-slate-500">No logs available.</p>
           ) : (

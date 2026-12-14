@@ -1,13 +1,19 @@
 import { apiClient } from "./client";
 
-import type { HealthResponse, ReadinessResponse } from "./types";
+export interface LivenessResponse {
+  status: "ok";
+}
+
+export interface ReadinessResponse {
+  status: "ready" | "not_ready";
+  checks: {
+    ffmpeg: boolean;
+    ffprobe: boolean;
+  };
+}
 
 export const healthApi = {
-  checkLive(): Promise<HealthResponse> {
-    return apiClient("/health/live");
-  },
+  checkLiveness: () => apiClient<LivenessResponse>("/health/live"),
 
-  checkReady(): Promise<ReadinessResponse> {
-    return apiClient("/health/ready");
-  },
+  checkReadiness: () => apiClient<ReadinessResponse>("/health/ready"),
 };
