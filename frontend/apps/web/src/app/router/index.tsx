@@ -5,6 +5,7 @@ import DashboardPage from "@/pages/dashboard";
 import ProjectsPage from "@/pages/projects";
 import WorkspacePage from "@/pages/workspace";
 import SettingsPage from "@/pages/settings";
+import DeveloperPage from "@/pages/developer";
 import AppLayout from "@/widgets/app-layout";
 
 export const router = createBrowserRouter([
@@ -31,6 +32,10 @@ export const router = createBrowserRouter([
       {
         path: "settings",
         element: <SettingsPage />,
+      },
+      {
+        path: "developer",
+        element: <DeveloperPage />,
       },
     ],
   },

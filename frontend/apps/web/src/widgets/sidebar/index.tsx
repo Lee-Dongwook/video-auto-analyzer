@@ -15,6 +15,10 @@ const navigationItems = [
     key: "settings",
     path: "/app/settings",
   },
+  {
+    key: "developer",
+    path: "/app/developer",
+  },
 ] as const;
 
 function Sidebar() {

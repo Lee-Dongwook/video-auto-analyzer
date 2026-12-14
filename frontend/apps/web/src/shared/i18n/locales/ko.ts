@@ -19,6 +19,7 @@ const ko = {
       dashboard: "대시보드",
       projects: "프로젝트",
       settings: "설정",
+      developer: "개발자 콘솔",
     },
   },
   landing: {

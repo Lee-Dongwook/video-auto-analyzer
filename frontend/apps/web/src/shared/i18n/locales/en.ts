@@ -19,6 +19,7 @@ const en = {
       dashboard: "Dashboard",
       projects: "Projects",
       settings: "Settings",
+      developer: "Developer Console",
     },
   },
   landing: {
