@@ -21,6 +21,19 @@ class Settings(BaseSettings):
     ffmpeg_threads: int = 2
     enable_analysis_cache: bool = True
 
+    # Resource gate: wait before heavy work while the machine is saturated.
+    min_free_memory_mb: int = 2048
+    max_cpu_percent: float = 90.0
+    resource_wait_timeout: float = 120.0
+
+    whisper_model_size: str = "base"
+    whisper_beam_size: int = 1
+    whisper_cpu_threads: int = 4
+
+    # Short keep_alive unloads the vision model before the LLM loads.
+    ollama_keep_alive: str = "30s"
+    ollama_num_ctx: int | None = None
+
     celery_broker_url: str = "redis://localhost:6379/0"
     celery_result_backend: str = "redis://localhost:6379/1"
 

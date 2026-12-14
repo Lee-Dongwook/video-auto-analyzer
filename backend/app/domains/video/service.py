@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 from app.core.config import settings
 from app.core.runtime.analysis_cache import AnalysisCache
-from app.core.runtime.resource_manager import resource_manager
+from app.core.runtime.resource_manager import resource_slot
 from app.core.security.file_validator import FileValidator
 from app.core.security.path_validator import validate_storage_path
 from app.domains.video.analysis.progress import AnalysisProgressReporter
@@ -48,22 +48,6 @@ ALLOWED_EXTENSIONS = {".mp4", ".mov", ".webm"}
 MAX_FILE_SIZE = 500 * 1024 * 1024
 CHUNK_SIZE = 1024 * 1024
 
-def _report_progress(
-    self,
-    reporter: AnalysisProgressReporter | None,
-    stage: str,
-    progress: int,
-    message: str,
-) -> None:
-    if reporter is None:
-        return
-    
-    reporter.report(
-        stage=stage,
-        progress=progress,
-        message=message,
-    )
-
 def save_analysis_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -95,6 +79,16 @@ class VideoService:
             allowed_extensions=set(settings.allowed_video_extensions),
             max_file_size=settings.max_video_size,
         )
+
+    def _report_progress(
+        self,
+        reporter: AnalysisProgressReporter | None,
+        stage: str,
+        progress: int,
+        message: str,
+    ) -> None:
+        if reporter is not None:
+            reporter.report(stage=stage, progress=progress, message=message)
 
     def _validate_video_id(self, video_id: str) -> None:
         try:
@@ -333,7 +327,7 @@ class VideoService:
 
         cache_version = json.dumps(
             {
-                "algorithm": "pyav-frame-difference-v1",
+                "algorithm": "pyav-frame-difference-v2",
                 "threshold": detector.threshold,
                 "min_scene_len": detector.min_scene_len,
                 "keyframe_size": [768, 768],
@@ -376,10 +370,11 @@ class VideoService:
                 }
 
         try:
-            scenes = detector.detect(
-                video_path=video_path,
-                video_id=video_id,
-            )
+            with resource_slot("media", f"scene_detection:{video_id}"):
+                scenes = detector.detect(
+                    video_path=video_path,
+                    video_id=video_id,
+                )
         except subprocess.TimeoutExpired:
             raise HTTPException(
                 status_code=504,
@@ -446,29 +441,30 @@ class VideoService:
         analyzer = VisualAnalyzer()
         analyzed_scenes = []
 
-        for scene in scenes:
-            image_path = keyframe_dir / scene["keyframe_filename"]
+        with resource_slot("ai", f"visual_analysis:{video_id}"):
+            for scene in scenes:
+                image_path = keyframe_dir / scene["keyframe_filename"]
 
-            if not image_path.exists():
-                continue
-                
-            try:
-                analysis = analyzer.analyze(image_path)
-            except ValueError as exc:
-                raise HTTPException(
-                    status_code=422,
-                    detail=str(exc)
-                ) from exc
-            
-            analyzed_scenes.append(
-                {
-                    "scene_number": scene["scene_number"],
-                    "start_seconds": scene["start_seconds"],
-                    "end_seconds": scene["end_seconds"],
-                    "keyframe_filename": scene["keyframe_filename"],
-                    "analysis": analysis.model_dump(),
-                }
-            )
+                if not image_path.exists():
+                    continue
+
+                try:
+                    analysis = analyzer.analyze(image_path)
+                except ValueError as exc:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=str(exc)
+                    ) from exc
+
+                analyzed_scenes.append(
+                    {
+                        "scene_number": scene["scene_number"],
+                        "start_seconds": scene["start_seconds"],
+                        "end_seconds": scene["end_seconds"],
+                        "keyframe_filename": scene["keyframe_filename"],
+                        "analysis": analysis.model_dump(),
+                    }
+                )
 
         result = {
             "video_id": video_id,
@@ -499,7 +495,7 @@ class VideoService:
         cache_key = self.analysis_cache.create_cache_key(
             video_path=video_path,
             stage="audio_transcription",
-            version=settings.llm_model,
+            version=f"{settings.whisper_model_size}:beam{settings.whisper_beam_size}",
         )
 
         cached_result = self.analysis_cache.get(cache_key)
@@ -615,7 +611,8 @@ class VideoService:
             return cached_result
 
         analyzer = VideoIntelligenceAnalyzer()
-        result = analyzer.analyze(context_data)
+        with resource_slot("llm", f"intelligence_analysis:{video_id}"):
+            result = analyzer.analyze(context_data)
 
         self.analysis_cache.set(
             cache_key,
@@ -708,11 +705,11 @@ class VideoService:
 
     async def analyze_video_async(self, video_id: str) -> dict:
         try:
-            async with resource_manager.media_slot():
-                metadata = await asyncio.to_thread(
-                    self.get_video_metadata,
-                    video_id,
-                )
+            # slots live inside the stage methods, shared with Celery and the router
+            metadata = await asyncio.to_thread(
+                self.get_video_metadata,
+                video_id,
+            )
         except Exception as exc:
             self._save_analysis_error(
                 video_id=video_id,
@@ -732,11 +729,10 @@ class VideoService:
         ]
 
         try:
-            async with resource_manager.media_slot():
-                scene_result = await asyncio.to_thread(
-                    self.detect_video_scenes,
-                    video_id,
-                )
+            scene_result = await asyncio.to_thread(
+                self.detect_video_scenes,
+                video_id,
+            )
         except Exception as exc:
             self._save_analysis_error(
                 video_id=video_id,
@@ -756,11 +752,10 @@ class VideoService:
         )
 
         try:
-            async with resource_manager.ai_slot():
-                await asyncio.to_thread(
-                    self.analyze_video_visuals,
-                    video_id,
-                )
+            await asyncio.to_thread(
+                self.analyze_video_visuals,
+                video_id,
+            )
         except Exception as exc:
             self._save_analysis_error(
                 video_id=video_id,
@@ -775,8 +770,7 @@ class VideoService:
 
         if metadata["has_audio"]:
             try:
-                async with resource_manager.ai_slot():
-                   await self.analyze_video_audio(video_id)
+                await self.analyze_video_audio(video_id)
             except Exception as exc:
                 self._save_analysis_error(
                     video_id=video_id,
@@ -790,12 +784,11 @@ class VideoService:
             )
 
         try:
-            async with resource_manager.llm_slot():
-                await asyncio.to_thread(
-                    self.analyze_video_intelligence,
-                    video_id,
-                    metadata,
-                )
+            await asyncio.to_thread(
+                self.analyze_video_intelligence,
+                video_id,
+                metadata,
+            )
         except Exception as exc:
             self._save_analysis_error(
                 video_id=video_id,

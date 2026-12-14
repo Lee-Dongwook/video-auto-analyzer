@@ -1,5 +1,7 @@
+import asyncio
 import shutil
 
+from app.core.runtime.resource_manager import resource_snapshot
 from fastapi import APIRouter
 
 router = APIRouter(
@@ -13,6 +15,11 @@ async def liveness():
     return {
         "status": "ok",
     }
+
+
+@router.get("/resources")
+async def resources():
+    return await asyncio.to_thread(resource_snapshot)
 
 
 @router.get("/ready")

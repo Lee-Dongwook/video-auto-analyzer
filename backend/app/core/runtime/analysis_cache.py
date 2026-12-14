@@ -1,10 +1,23 @@
 import hashlib
 import json
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
+
+
+@lru_cache(maxsize=256)
+def _file_sha256(path: str, size: int, mtime_ns: int) -> str:
+    # size/mtime_ns are part of the key: a rewritten file is re-hashed
+    file_hash = hashlib.sha256()
+
+    with open(path, "rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            file_hash.update(chunk)
+
+    return file_hash.hexdigest()
 
 
 class AnalysisCache:
@@ -17,17 +30,14 @@ class AnalysisCache:
         stage: str,
         version: str = "v1",
     ) -> str:
-        file_hash = hashlib.sha256()
-
-        with video_path.open("rb") as file:
-            for chunk in iter(
-                lambda: file.read(1024 * 1024),
-                b"",
-            ):
-                file_hash.update(chunk)
+        stat = video_path.stat()
 
         key_data = {
-            "video_hash": file_hash.hexdigest(),
+            "video_hash": _file_sha256(
+                str(video_path),
+                stat.st_size,
+                stat.st_mtime_ns,
+            ),
             "stage": stage,
             "version": version,
         }

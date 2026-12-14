@@ -3,6 +3,7 @@ from pathlib import Path
 
 import av
 import numpy as np
+from app.core.config import settings
 from PIL import Image
 
 KEYFRAME_DIR = (
@@ -31,16 +32,15 @@ class SceneDetector:
     
     @staticmethod
     def _get_analysis_frame(frame: av.VideoFrame) -> np.ndarray:
-        image = Image.fromarray(
-            frame.to_ndarray(format="rgb24")
+        # swscale downscales in C: no full-resolution RGB copy per frame
+        small = frame.reformat(
+            width=ANALYSIS_SIZE[0],
+            height=ANALYSIS_SIZE[1],
+            format="rgb24",
+            interpolation="BILINEAR",
         )
 
-        image = image.resize(
-            ANALYSIS_SIZE,
-            Image.Resampling.BILINEAR,
-        )
-
-        return np.asarray(image, dtype=np.float32)
+        return small.to_ndarray().astype(np.float32)
     
     def _calculate_difference(
         self,
@@ -92,6 +92,8 @@ class SceneDetector:
                 )
 
             stream = container.streams.video[0]
+            stream.thread_type = "AUTO"
+            stream.thread_count = settings.ffmpeg_threads
 
             average_rate = stream.average_rate
             frame_duration = (

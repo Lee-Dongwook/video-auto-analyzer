@@ -23,7 +23,11 @@ class OllamaVisionProvider(BaseVisionProvider):
                 }
             ],
             format="json",
-            options={"temperature": 0.2},
+            options={
+                "temperature": 0.2,
+                **({"num_ctx": settings.ollama_num_ctx} if settings.ollama_num_ctx else {}),
+            },
+            keep_alive=settings.ollama_keep_alive,
         )
 
         return response.message.content

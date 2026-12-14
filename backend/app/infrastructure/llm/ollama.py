@@ -19,4 +19,6 @@ class OllamaProvider(BaseLLMProvider):
             model=self.model,
             base_url=self.base_url,
             temperature=0.7,
+            keep_alive=settings.ollama_keep_alive,
+            num_ctx=settings.ollama_num_ctx,
         )
