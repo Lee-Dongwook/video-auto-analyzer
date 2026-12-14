@@ -333,12 +333,10 @@ class VideoService:
 
         cache_version = json.dumps(
             {
+                "algorithm": "pyav-frame-difference-v1",
                 "threshold": detector.threshold,
-                "min_scene_len": 15,
-                "start_in_scene": True,
-                "num_images": 1,
-                "keyframe_width": 768,
-                "keyframe_height": 768,
+                "min_scene_len": detector.min_scene_len,
+                "keyframe_size": [768, 768],
             },
             sort_keys=True,
         )
