@@ -12,6 +12,15 @@ const en = {
     about: "About",
     signIn: "Sign in",
   },
+  app: {
+    workspace: "Workspace",
+    environment: "Local Development",
+    navigation: {
+      dashboard: "Dashboard",
+      projects: "Projects",
+      settings: "Settings",
+    },
+  },
   landing: {
     badge: "AI-POWERED VIDEO PRODUCTION",
     heroTitle: "From raw footage",

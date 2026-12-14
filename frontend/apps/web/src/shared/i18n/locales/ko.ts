@@ -12,6 +12,15 @@ const ko = {
     about: "소개",
     signIn: "로그인",
   },
+  app: {
+    workspace: "워크스페이스",
+    environment: "로컬 개발 환경",
+    navigation: {
+      dashboard: "대시보드",
+      projects: "프로젝트",
+      settings: "설정",
+    },
+  },
   landing: {
     badge: "AI 기반 영상 제작 플랫폼",
     heroTitle: "원본 영상에서",
