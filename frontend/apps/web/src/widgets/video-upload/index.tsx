@@ -17,6 +17,7 @@ function VideoUpload() {
 
     setValidationError("");
     setFile(null);
+    uploadMutation.reset();
 
     if (!selectedFile) return;
 
@@ -29,7 +30,7 @@ function VideoUpload() {
   }
 
   async function handleUpload() {
-    if (!file) return;
+    if (!file || uploadMutation.isPending) return;
 
     try {
       const response = await uploadMutation.mutateAsync(file);
@@ -60,7 +61,7 @@ function VideoUpload() {
       <label
         htmlFor="video-upload"
         className={[
-          "group flex min-h-[220px] cursor-pointer flex-col items-center justify-center",
+          "group flex min-h-55 cursor-pointer flex-col items-center justify-center",
           "rounded-xl border-2 border-dashed px-6 py-10 text-center",
           "transition-all duration-200",
           file

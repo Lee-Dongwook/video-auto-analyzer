@@ -11,7 +11,12 @@ export const videoKeys = {
 export function useVideoMetadata(videoId: string | null) {
   return useQuery({
     queryKey: videoKeys.metadata(videoId ?? ""),
-    queryFn: () => videoApi.getMetadata(videoId!),
+    queryFn: () => {
+      if (!videoId) {
+        throw new Error("Video ID is required.");
+      }
+      return videoApi.getMetadata(videoId);
+    },
     enabled: Boolean(videoId),
   });
 }
